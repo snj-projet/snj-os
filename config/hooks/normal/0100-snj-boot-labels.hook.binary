@@ -1,0 +1,17 @@
+#!/bin/sh
+# Renomme les entrées du menu GRUB de l'ISO : « Live system (amd64) » -> « SNJ OS (session live) ».
+# (Les libellés GRUB sont écrits en dur par live-build ; syslinux passe par live.cfg.in.)
+set -e
+[ -d binary ] && cd binary
+for f in boot/grub/grub.cfg boot/grub/install_start.cfg; do
+	[ -e "$f" ] || continue
+	sed -i \
+		-e 's/Live system (autodetect) (fail-safe mode)/SNJ OS (mode sans échec)/' \
+		-e 's/Live system (autodetect)/SNJ OS (session live)/' \
+		-e 's/Live system (\([a-z0-9-]*\) fail-safe mode)/SNJ OS (mode sans échec)/' \
+		-e 's/Live system (\([a-z0-9-]*\))/SNJ OS (session live)/' \
+		-e 's/Live system, kernel/SNJ OS, noyau/' \
+		-e "s/'Utilities...'/'Outils...'/" \
+		"$f"
+done
+grep -h menuentry boot/grub/grub.cfg | head -n 5

@@ -1,0 +1,4 @@
+# Recherche de fichiers KDE (Baloo) : les noms seulement, pas le contenu de chaque fichier.
+# Indexer tout le contenu fait tourner le disque et le processeur pendant des heures.
+[General]
+only basic indexing=true

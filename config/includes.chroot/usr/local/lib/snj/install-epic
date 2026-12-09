@@ -1,0 +1,17 @@
+#!/bin/bash
+# Installe ou met à jour le launcher Epic Games officiel (paquet .deb Linux d'Epic, version Preview).
+# Utilisé par le hook de construction (0400) et par SNJ Setup (snj-root epic / update).
+# Le lien d'Epic pointe toujours vers la dernière version ; apt ne réinstalle pas une version identique.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+URL="https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncher-x86_64.deb"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+echo "Téléchargement du launcher Epic Games…"
+wget -q -O "$TMP/epic-games-launcher.deb" "$URL"
+# Contrôle minimal : c'est bien le paquet d'Epic, pas une page d'erreur
+[ "$(dpkg-deb -f "$TMP/epic-games-launcher.deb" Package)" = "epic-games-launcher" ]
+apt-get install -y "$TMP/epic-games-launcher.deb"
+echo "Launcher Epic Games $(dpkg-query -W -f='${Version}' epic-games-launcher) installé."

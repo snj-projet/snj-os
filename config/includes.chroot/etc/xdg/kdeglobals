@@ -1,0 +1,19 @@
+[General]
+ColorScheme=SNJMono
+AccentColor=215,25,33
+font=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=Inter,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+fixed=JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+
+[KDE]
+LookAndFeelPackage=org.snj.mono
+widgetStyle=Breeze
+# Animations deux fois plus rapides : plus réactif
+AnimationDurationFactor=0.5
+# Double-clic pour ouvrir, comme sous Windows
+SingleClick=false
+
+[Icons]
+Theme=breeze-dark

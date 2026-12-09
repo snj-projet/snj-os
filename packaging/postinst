@@ -1,0 +1,60 @@
+#!/bin/sh
+# Paquet snj-os : après installation ou mise à jour (aussi dans la construction de l'ISO).
+# Tout ici doit pouvoir être relancé sans casser. Ce qui demande apt ou internet va dans
+# /usr/share/snj/migrations (lancé hors de dpkg par snj-migrate).
+set -e
+[ "$1" = configure ] || exit 0
+OLD="${2:-}"
+VER=$(cat /usr/share/snj/version 2>/dev/null || echo "")
+running() { [ -d /run/systemd/system ]; }
+
+# Nom de l'OS (ID=debian gardé pour la compatibilité des logiciels).
+# Détourné : une mise à jour de base-files n'écrase pas notre fichier.
+if [ -z "$(dpkg-divert --listpackage /usr/lib/os-release)" ]; then
+	dpkg-divert --package snj-os --add --rename --divert /usr/lib/os-release.debian /usr/lib/os-release
+fi
+if [ -e /usr/lib/os-release.debian ]; then
+	sed -e "s/^PRETTY_NAME=.*/PRETTY_NAME=\"SNJ OS ${VER} (base Debian 13)\"/" \
+	    -e 's/^NAME=.*/NAME="SNJ OS"/' \
+	    /usr/lib/os-release.debian > /usr/lib/os-release
+	grep -q '^BUILD_ID=' /usr/lib/os-release || echo "BUILD_ID=\"${VER}\"" >> /usr/lib/os-release
+	ln -sf ../usr/lib/os-release /etc/os-release
+fi
+
+# Première installation seulement : swap compressé en RAM (le fichier est à zram-tools,
+# on ne règle que nos 3 valeurs, une fois ; ensuite c'est le choix de l'utilisateur)
+if [ -z "$OLD" ] && [ -e /etc/default/zramswap ]; then
+	for kv in ALGO=zstd PERCENT=50 PRIORITY=100; do
+		k=${kv%%=*}
+		if grep -qE "^#? *$k=" /etc/default/zramswap; then
+			sed -i -E "s|^#? *$k=.*|$kv|" /etc/default/zramswap
+		else
+			echo "$kv" >> /etc/default/zramswap
+		fi
+	done
+fi
+
+# Étapes de mise à jour en attente : lancées 2 min après le démarrage (et par SNJ Setup)
+systemctl enable snj-migrate.timer >/dev/null 2>&1 || true
+if running; then
+	systemctl daemon-reload || true
+	sysctl --system >/dev/null 2>&1 || true
+	udevadm control --reload >/dev/null 2>&1 || true
+fi
+
+# Menus, raccourcis, polices
+command -v update-desktop-database >/dev/null && update-desktop-database -q /usr/share/applications || true
+command -v fc-cache >/dev/null && fc-cache >/dev/null 2>&1 || true
+
+# Animation de démarrage : initramfs régénéré seulement si le thème SNJ a changé
+SUM=/var/lib/snj/plymouth.sum
+THEME=/usr/share/plymouth/themes/snj
+if [ -d "$THEME" ] && command -v plymouth-set-default-theme >/dev/null && ls /boot/vmlinuz-* >/dev/null 2>&1; then
+	mkdir -p /var/lib/snj
+	new=$(cat "$THEME"/* | md5sum | cut -d' ' -f1)
+	if [ "$new" != "$(cat "$SUM" 2>/dev/null)" ]; then
+		plymouth-set-default-theme snj && update-initramfs -u -k all && echo "$new" > "$SUM" || true
+	fi
+fi
+
+exit 0

@@ -1,0 +1,73 @@
+# Bureau KDE Plasma 6 (version allégée, pas kde-full)
+kde-plasma-desktop
+sddm
+plasma-nm
+plasma-pa
+bluedevil
+powerdevil
+kscreen
+kwin-wayland
+xdg-desktop-portal-kde
+breeze-gtk-theme
+plasma-discover
+plasma-discover-backend-flatpak
+fonts-inter
+fonts-jetbrains-mono
+fonts-noto-core
+fonts-noto-color-emoji
+fonts-liberation2
+fonts-crosextra-carlito
+fonts-crosextra-caladea
+
+# Applications : ouvrir "tous les fichiers"
+dolphin
+konsole
+kate
+ark
+okular
+gwenview
+kde-spectacle
+kcalc
+partitionmanager
+kio-extras
+ffmpegthumbs
+kdegraphics-thumbnailers
+kimageformat-plugins
+firefox-esr
+firefox-esr-l10n-fr
+vlc
+ffmpeg
+gstreamer1.0-plugins-good
+gstreamer1.0-plugins-bad
+gstreamer1.0-plugins-ugly
+gstreamer1.0-libav
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+libreoffice-qt6
+libreoffice-l10n-fr
+
+# Imprimantes (sans pilote pour la plupart : IPP Everywhere / USB) et HP, Epson, Canon…
+cups
+cups-filters
+ipp-usb
+print-manager
+hplip
+printer-driver-gutenprint
+
+# Mises à jour du BIOS et des périphériques (dans Discover)
+fwupd
+plasma-discover-backend-fwupd
+
+# Démarrage : Windows à côté dans le menu, pilotes ajoutés (DKMS) signés pour Secure Boot
+os-prober
+mokutil
+dkms
+linux-headers-amd64
+libarchive-tools
+
+# Optimisation : vidéo décodée par la carte graphique (YouTube, Netflix, VLC : moins de CPU et de
+# chauffe), profils d'énergie (Économie / Équilibré / Performance dans la barre des tâches)
+va-driver-all
+vdpau-driver-all
+power-profiles-daemon

@@ -1,0 +1,28 @@
+# Sorties de construction
+out/
+*.iso
+build.log
+.build/
+cache/
+chroot/
+binary/
+
+# Fichiers générés par build.sh (téléchargés ou rendus)
+config/includes.chroot/usr/share/keyrings/kali-archive-keyring.gpg
+config/includes.chroot/usr/share/fonts/truetype/snj/
+config/includes.chroot/usr/share/snj/*.svg
+config/includes.chroot/usr/share/wallpapers/SNJ/contents/
+config/bootloaders/splash.svg
+config/includes.chroot/usr/share/plymouth/themes/snj/*.png
+config/includes.chroot/etc/calamares/branding/snj/*.png
+
+# Paquet snj-os construit par build.sh / tools/build-deb.sh
+config/packages.chroot/
+site/
+dist/
+
+# Sécurité : jamais de clé privée dans le dépôt
+*-private.asc
+*.key
+*.pem
+.env

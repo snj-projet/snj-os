@@ -1,0 +1,15 @@
+#!/bin/sh
+# Lagon : la barre « dynamic island » en haut de l'écran (github.com/linor240/lagon).
+# Dernière version de GitHub si elle a un paquet Linux, sinon celle livrée avec SNJ OS ;
+# ensuite les mises à jour sont proposées (notification SNJ, bouton dans Lagon), jamais forcées.
+set -e
+export DEBIAN_FRONTEND=noninteractive
+
+apt-get install -y minisign || echo "SNJ-FAIL lagon: minisign"
+
+if /usr/local/lib/snj/install-lagon; then
+	echo "SNJ-OK lagon"
+else
+	echo "SNJ-FAIL lagon (installable ensuite : sudo /usr/local/lib/snj/snj-root lagon)"
+fi
+

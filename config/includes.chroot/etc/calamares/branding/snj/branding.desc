@@ -1,0 +1,43 @@
+---
+# Habillage de l'installeur Calamares pour SNJ OS.
+# Activé par le hook 0900 (branding: snj dans /etc/calamares/settings.conf).
+# Images rendues par build.sh : logo.png, welcome.png.
+componentName:   snj
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 900px,620px
+windowPlacement: center
+
+strings:
+    productName:         SNJ OS
+    shortProductName:    SNJ OS
+    version:             0.1
+    shortVersion:        0.1
+    versionedName:       SNJ OS 0.1
+    shortVersionedName:  SNJ OS 0.1
+    # Nom technique du dossier de démarrage UEFI : on garde « debian »,
+    # car le GRUB signé (Secure Boot) cherche sa configuration dans /EFI/debian.
+    # Le menu GRUB affiche quand même « SNJ OS » (GRUB_DISTRIBUTOR).
+    bootloaderEntryName: debian
+    productUrl:          https://www.debian.org
+    supportUrl:          https://www.debian.org/support
+    knownIssuesUrl:      https://bugs.debian.org
+    releaseNotesUrl:     https://www.debian.org/releases/trixie/releasenotes
+
+sidebar: widget
+navigation: widget
+
+images:
+    productLogo:         "logo.png"
+    productIcon:         "logo.png"
+    productWelcome:      "welcome.png"
+
+slideshow:               "show.qml"
+slideshowAPI: 2
+
+style:
+   SidebarBackground:        "#000000"
+   SidebarText:              "#8A8A8A"
+   SidebarTextCurrent:       "#FFFFFF"
+   SidebarBackgroundCurrent: "#D71921"

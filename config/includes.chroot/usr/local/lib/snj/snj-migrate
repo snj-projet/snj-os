@@ -1,0 +1,45 @@
+#!/bin/sh
+# Étapes de mise à jour de SNJ OS : ce qu'un simple remplacement de fichiers ne suffit pas à faire
+# (installer un pilote, activer un service, régénérer un menu…).
+# Chaque script /usr/share/snj/migrations/NNNN-nom.sh est lancé UNE fois par PC, dans l'ordre.
+# Un échec n'est pas noté comme fait : l'étape sera retentée à la mise à jour ou au démarrage suivants.
+# Appelé par : snj-root update (après apt), snj-migrate.service (au démarrage), hook 0900 (--mark-all).
+# Écrit : /var/lib/snj/migrations.done (une ligne par étape faite), /var/log/snj-migrate.log
+set -u
+DIR=/usr/share/snj/migrations
+DONE=/var/lib/snj/migrations.done
+LOG=/var/log/snj-migrate.log
+
+[ "$(id -u)" -eq 0 ] || { echo "snj-migrate : root obligatoire"; exit 1; }
+mkdir -p "$(dirname "$DONE")"
+touch "$DONE"
+[ -d "$DIR" ] || exit 0
+
+# Construction de l'ISO : les hooks ont déjà tout fait, on note toutes les étapes comme faites
+if [ "${1:-}" = "--mark-all" ]; then
+	for f in "$DIR"/*.sh; do
+		[ -e "$f" ] || continue
+		n=$(basename "$f")
+		grep -qxF "$n" "$DONE" || echo "$n" >> "$DONE"
+	done
+	exit 0
+fi
+
+status=0
+for f in "$DIR"/*.sh; do
+	[ -e "$f" ] || continue
+	n=$(basename "$f")
+	grep -qxF "$n" "$DONE" && continue
+	echo "==> Étape $n"
+	# Code de retour de l'étape (pas celui de tee) : fichier temporaire
+	rc=/run/snj-migrate.rc
+	{ DEBIAN_FRONTEND=noninteractive sh "$f"; echo $? > "$rc"; } 2>&1 | tee -a "$LOG"
+	if [ "$(cat "$rc" 2>/dev/null)" = 0 ]; then
+		echo "$n" >> "$DONE"
+	else
+		echo "Étape $n en échec, elle sera retentée."
+		status=1
+	fi
+	rm -f "$rc"
+done
+exit $status

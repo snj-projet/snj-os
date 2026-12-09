@@ -1,0 +1,4 @@
+#!/bin/bash
+# pipefail : un échec de lb build fait échouer le script malgré le tee
+set -eo pipefail
+lb build noauto "${@}" 2>&1 | tee build.log

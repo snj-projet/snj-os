@@ -1,0 +1,54 @@
+#!/bin/sh
+# Identité SNJ OS + réglages de légèreté.
+set -e
+
+# Nom de l'OS (os-release) : réglé par le paquet snj-os (packaging/postinst), comme ses mises à jour.
+# Les étapes de mise à jour déjà livrées sont faites par les hooks : rien à rejouer sur ce PC.
+/usr/local/lib/snj/snj-migrate --mark-all
+
+# Langues : français par défaut + anglais (Steam et certains outils l'exigent)
+sed -i -E 's/^# *(fr_FR.UTF-8 UTF-8|en_US.UTF-8 UTF-8)/\1/' /etc/locale.gen
+locale-gen
+
+# Animation de démarrage SNJ (Plymouth), intégrée à l'initramfs
+plymouth-set-default-theme snj
+update-initramfs -u -k all
+
+# Polices ajoutées dans /usr/share/fonts
+fc-cache -f
+
+# Services utiles, rien de superflu
+systemctl enable zramswap.service || true
+systemctl enable earlyoom.service || true
+systemctl disable ModemManager.service 2>/dev/null || true
+# SSD : nettoyage (TRIM) une fois par semaine, garde le disque rapide
+systemctl enable fstrim.timer || true
+# Démarrage : ne pas attendre que le réseau soit connecté pour afficher le bureau
+systemctl disable NetworkManager-wait-online.service 2>/dev/null || true
+# Imprimantes réseau : CUPS les trouve déjà tout seul (IPP), cups-browsed tournerait pour rien
+systemctl disable cups-browsed.service 2>/dev/null || true
+systemctl enable power-profiles-daemon.service 2>/dev/null || true
+
+chmod +x /usr/local/bin/snj-setup /usr/local/bin/snj-desktop-icons
+
+# Installeur : « Install Debian » -> « Installer SNJ OS », avec le logo SNJ
+INST=/usr/share/applications/calamares-install-debian.desktop
+if [ -e "$INST" ]; then
+	sed -i -E -e 's/^Name(\[[^]]*\])?=.*/Name\1=Installer SNJ OS/' \
+		-e 's|^Icon=.*|Icon=/usr/share/snj/logo.svg|' "$INST"
+fi
+# Installeur aux couleurs SNJ (habillage /etc/calamares/branding/snj)
+if [ -e /etc/calamares/settings.conf ] && [ -e /etc/calamares/branding/snj/branding.desc ]; then
+	sed -i 's/^branding:.*/branding: snj/' /etc/calamares/settings.conf
+fi
+# Gestionnaire des tâches : nom à la Windows (raccourci Ctrl+Maj+Échap)
+MON=/usr/share/applications/org.kde.plasma-systemmonitor.desktop
+if [ -e "$MON" ]; then
+	sed -i -e 's/^Name\[fr\]=.*/Name[fr]=Gestionnaire des tâches/' "$MON"
+	grep -q '^Name\[fr\]=' "$MON" || sed -i '/^Name=/a Name[fr]=Gestionnaire des tâches' "$MON"
+fi
+
+# Double-clic sur un .exe / .msi = Wine (snj-wine.desktop + /etc/xdg/mimeapps.list)
+update-desktop-database -q /usr/share/applications || true
+
+apt-get clean

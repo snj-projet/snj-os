@@ -1,0 +1,96 @@
+# Outils cyber de SNJ OS.
+# Chaque paquet est cherché d'abord dans Debian, puis dans Kali (paquet/kali-rolling).
+# Un paquet introuvable ou incompatible est noté dans le journal sans casser la construction.
+# Lu par : config/hooks/normal/0500-snj-cyber.hook.chroot et /usr/local/bin/snj-setup
+
+# --- Réseau / reconnaissance
+nmap
+masscan
+netdiscover
+arp-scan
+whois
+bind9-dnsutils
+nbtscan
+onesixtyone
+snmp
+smbclient
+enum4linux
+amass
+subfinder
+theharvester
+recon-ng
+sherlock
+
+# --- Analyse de trafic / MITM
+wireshark
+tshark
+tcpdump
+ettercap-graphical
+dsniff
+bettercap
+responder
+
+# --- Web
+sqlmap
+nikto
+gobuster
+ffuf
+feroxbuster
+dirb
+whatweb
+wfuzz
+wpscan
+nuclei
+zaproxy
+burpsuite
+
+# --- Mots de passe
+john
+hashcat
+hydra
+medusa
+ncrack
+crunch
+cewl
+hashid
+wordlists
+seclists
+
+# --- Wi-Fi
+aircrack-ng
+reaver
+pixiewps
+mdk4
+hcxtools
+hcxdumptool
+macchanger
+
+# --- Exploitation / Active Directory
+metasploit-framework
+exploitdb
+python3-impacket
+netexec
+evil-winrm
+bloodhound
+
+# --- Reverse / forensic
+gdb
+nasm
+strace
+ltrace
+radare2
+ghidra
+binwalk
+foremost
+sleuthkit
+libimage-exiftool-perl
+steghide
+python3-pwntools
+
+# --- Anonymat / tunnels
+tor
+proxychains4
+socat
+netcat-openbsd
+openvpn
+wireguard-tools

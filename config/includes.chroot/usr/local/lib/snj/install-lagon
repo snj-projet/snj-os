@@ -1,0 +1,126 @@
+#!/bin/bash
+# Installe ou met à jour Lagon (la barre « dynamic island » de github.com/linor240/lagon).
+# Utilisé par le hook de construction (0450), par SNJ Setup / Lagon lui-même (snj-root lagon) et
+# par la notification de mises à jour (snj-update-notifier, mode --check).
+#
+# Prend le .deb de la dernière version publiée sur GitHub et vérifie sa signature avec la clé
+# publique de mise à jour de Lagon (la même que la version Windows) avant de l'installer.
+# Sans .deb Linux dans la dernière version (pas encore publié), reprend celui livré avec SNJ OS.
+#   install-lagon            installe si absent ou plus ancien
+#   install-lagon --quiet    idem, sans rien dire si tout est déjà à jour
+#   install-lagon --check    sans rien installer (pas besoin d'être root) : affiche la version
+#                            disponible et sort en 0 s'il y a une mise à jour, sinon en 1
+# Après chaque installation, Lagon est vérifié (paquet, bibliothèques, aide Python) ; en cas de
+# problème, la version d'avant (gardée dans /var/cache/snj/lagon) est remise.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+REPO="linor240/lagon"
+PKG="lagon"
+BUNDLED_DIR="/usr/local/share/snj/lagon"
+# plugins.updater.pubkey de src-tauri/tauri.conf.json (clé publique minisign, en base64)
+PUBKEY_B64="dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY2NjVFNkIyNTgwMDQ0RUYKUldUdlJBQllzdVpsWmczK2NZR1BHQ2JJcitPLzgyYVVjSnZYQUVzaHIrdytPeDBTOWdLbVhVMEYK"
+CACHE_DIR="/var/cache/snj/lagon"
+QUIET=0
+CHECK=0
+[ "${1:-}" = "--quiet" ] && QUIET=1
+[ "${1:-}" = "--check" ] && QUIET=1 && CHECK=1
+
+say() { [ "$QUIET" = 1 ] || echo "$@"; }
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+installed="$(dpkg-query -W -f='${Version}' "$PKG" 2>/dev/null || true)"
+
+verify() {
+	dpkg-query -W -f='${Status}' "$PKG" 2>/dev/null | grep -q 'ok installed' || return 1
+	[ -x /usr/bin/Lagon ] || return 1
+	! ldd /usr/bin/Lagon 2>/dev/null | grep -q 'not found' || return 1
+	python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' /usr/lib/Lagon/lagon-helper-linux.py
+}
+
+install_deb() {
+	[ "$(dpkg-deb -f "$1" Package)" = "$PKG" ] || { echo "Ce fichier n'est pas Lagon." >&2; return 1; }
+	local previous
+	previous="$(ls "$CACHE_DIR"/*.deb 2>/dev/null | tail -1 || true)"
+	if apt-get install -y --allow-downgrades "$1" && verify; then
+		# point de retour pour la prochaine mise à jour
+		mkdir -p "$CACHE_DIR"
+		rm -f "$CACHE_DIR"/*.deb
+		cp "$1" "$CACHE_DIR/"
+		echo "Lagon $(dpkg-query -W -f='${Version}' "$PKG") installé et vérifié."
+		return 0
+	fi
+	echo "Lagon ne s'est pas installé correctement." >&2
+	if [ -n "$previous" ]; then
+		apt-get install -y --allow-downgrades "$previous" && echo "Lagon a été remis comme avant."
+	fi
+	return 3
+}
+
+bundled() {
+	local deb v
+	deb="$(ls "$BUNDLED_DIR"/*.deb 2>/dev/null | sort -V | tail -1 || true)"
+	[ -n "$deb" ] || return 1
+	v="$(dpkg-deb -f "$deb" Version)"
+	if [ -n "$installed" ] && dpkg --compare-versions "$installed" ge "$v"; then
+		say "Lagon $installed est déjà à jour."
+		return 0
+	fi
+	say "Installation de Lagon $v (version livrée avec SNJ OS)…"
+	install_deb "$deb"
+}
+
+say "Recherche de la dernière version de Lagon…"
+if ! wget -q -O "$TMP/release.json" --header="Accept: application/vnd.github+json" \
+		"https://api.github.com/repos/$REPO/releases/latest"; then
+	say "GitHub ne répond pas."
+	[ "$CHECK" = 1 ] && exit 1
+	[ -n "$installed" ] && exit 0
+	bundled
+	exit $?
+fi
+
+read -r version deb_url sig_url < <(python3 -I - "$TMP/release.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1]))
+v = r.get("tag_name", "").lstrip("v")
+assets = {a["name"]: a["browser_download_url"] for a in r.get("assets", [])}
+deb = next((n for n in assets if n.endswith("_amd64.deb")), "")
+print(v or "-", assets.get(deb, "-"), assets.get(deb + ".sig", "-"))
+PY
+)
+
+if [ "$deb_url" = "-" ] || [ "$sig_url" = "-" ]; then
+	say "La version $version n'a pas encore de paquet Linux."
+	[ "$CHECK" = 1 ] && exit 1
+	[ -n "$installed" ] && exit 0
+	bundled
+	exit $?
+fi
+
+if [ -n "$installed" ] && dpkg --compare-versions "$installed" ge "$version"; then
+	say "Lagon $installed est déjà à jour."
+	[ "$CHECK" = 1 ] && exit 1
+	exit 0
+fi
+
+if [ "$CHECK" = 1 ]; then
+	echo "$version"
+	exit 0
+fi
+
+echo "Téléchargement de Lagon $version…"
+wget -q -O "$TMP/lagon.deb" "$deb_url"
+wget -q -O "$TMP/lagon.deb.sig" "$sig_url"
+
+# Le .sig de Tauri est le fichier de signature minisign encodé en base64, comme la clé publique
+echo "$PUBKEY_B64" | base64 -d > "$TMP/lagon.pub"
+base64 -d "$TMP/lagon.deb.sig" > "$TMP/lagon.minisig"
+if ! minisign -Vq -p "$TMP/lagon.pub" -x "$TMP/lagon.minisig" -m "$TMP/lagon.deb"; then
+	echo "Signature invalide : Lagon $version n'est pas installé." >&2
+	exit 1
+fi
+
+install_deb "$TMP/lagon.deb"

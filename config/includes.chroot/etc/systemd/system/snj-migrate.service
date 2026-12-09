@@ -1,0 +1,10 @@
+[Unit]
+Description=SNJ OS : étapes de mise à jour en attente
+# Pour les mises à jour faites hors de SNJ Setup (Discover, apt) ; ne fait rien s'il n'y a rien à faire.
+# Lancé par snj-migrate.timer (2 min après le démarrage, pour ne pas ralentir l'ouverture de session).
+ConditionKernelCommandLine=!boot=live
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/snj/snj-migrate
+Nice=10

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Outils cyber : même script que le bouton « Cyber » de SNJ Setup.
+# Debian d'abord, Kali (verrouillé) en secours, un paquet à la fois.
+# Si un outil Kali exige des bibliothèques trop récentes, il échoue proprement
+# au lieu de mélanger les systèmes (il reste la boîte Kali via SNJ Setup).
+set -e
+apt-get update
+/usr/local/lib/snj/install-cyber-tools | sed 's/^ECHEC  /SNJ-FAIL cyber: /'

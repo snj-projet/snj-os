@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Lagon
+Comment=La barre en haut de l'écran : musique, son, PC, temps d'écran
+Exec=Lagon
+Icon=Lagon
+TryExec=Lagon
+X-KDE-autostart-phase=2
+X-GNOME-Autostart-enabled=true
+NoDisplay=true

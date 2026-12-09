@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Programme Windows (Wine)
+Name[en]=Windows program (Wine)
+Comment=Lance les .exe et .msi de Windows
+Icon=wine
+Exec=wine start /unix %f
+Terminal=false
+NoDisplay=true
+MimeType=application/x-ms-dos-executable;application/x-dosexec;application/x-ms-ne-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;application/x-msi;application/x-ms-shortcut;application/x-bat;

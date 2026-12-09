@@ -1,0 +1,4 @@
+# Swap compressé en RAM (zstd), la moitié de la mémoire
+ALGO=zstd
+PERCENT=50
+PRIORITY=100

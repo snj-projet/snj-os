@@ -1,0 +1,15 @@
+Étapes de mise à jour de SNJ OS (lancées une fois par PC par /usr/local/lib/snj/snj-migrate).
+
+Quand une modification ne se résume pas à des fichiers (installer un paquet hors dépôt, activer un
+service, recompiler un pilote…), ajouter ici un script :
+
+  NNNN-ce-que-ca-fait.sh     (NNNN = numéro suivant : 0001, 0002…)
+
+Règles :
+- sh, en root, sans question (DEBIAN_FRONTEND=noninteractive déjà réglé) ;
+- sortir avec un code d'erreur si ça échoue : l'étape sera retentée plus tard ;
+- pouvoir être relancé sans casser (vérifier avant d'agir) ;
+- ne jamais renommer ni supprimer une étape déjà publiée.
+
+Les nouveaux paquets Debian, eux, s'ajoutent simplement dans config/package-lists/*.list.chroot :
+la mise à jour de SNJ OS les installe toute seule.

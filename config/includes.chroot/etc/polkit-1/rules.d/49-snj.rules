@@ -1,0 +1,16 @@
+// SNJ OS : les administrateurs (groupe sudo), assis devant le PC, installent applis
+// et mises à jour sans taper de mot de passe.
+// Limité à : l'aide root de SNJ Setup (actions fixes update/nvidia/cyber/epic/lagon) et Flatpak.
+polkit.addRule(function (action, subject) {
+    if (!subject.isInGroup("sudo") || !subject.local || !subject.active) {
+        return polkit.Result.NOT_HANDLED;
+    }
+    if (action.id === "org.freedesktop.policykit.exec" &&
+        action.lookup("program") === "/usr/local/lib/snj/snj-root") {
+        return polkit.Result.YES;
+    }
+    if (action.id.indexOf("org.freedesktop.Flatpak.") === 0) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

@@ -1,0 +1,51 @@
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+  "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<!-- Dossier « Tools » du menu SNJ OS, à côté de Bureautique, Internet... -->
+<Menu>
+	<Name>Applications</Name>
+	<Menu>
+		<Name>SNJ Tools</Name>
+		<Directory>snj-tools.directory</Directory>
+		<Include><Category>X-SNJ-root</Category></Include>
+		<Menu>
+			<Name>Reconnaissance</Name>
+			<Directory>snj-tools-recon.directory</Directory>
+			<Include><Category>X-SNJ-recon</Category></Include>
+		</Menu>
+		<Menu>
+			<Name>Sniff</Name>
+			<Directory>snj-tools-sniff.directory</Directory>
+			<Include><Category>X-SNJ-sniff</Category></Include>
+		</Menu>
+		<Menu>
+			<Name>Web</Name>
+			<Directory>snj-tools-web.directory</Directory>
+			<Include><Category>X-SNJ-web</Category></Include>
+		</Menu>
+		<Menu>
+			<Name>Passwords</Name>
+			<Directory>snj-tools-passwords.directory</Directory>
+			<Include><Category>X-SNJ-passwords</Category></Include>
+		</Menu>
+		<Menu>
+			<Name>WiFi</Name>
+			<Directory>snj-tools-wifi.directory</Directory>
+			<Include><Category>X-SNJ-wifi</Category></Include>
+		</Menu>
+		<Menu>
+			<Name>Exploit</Name>
+			<Directory>snj-tools-exploit.directory</Directory>
+			<Include><Category>X-SNJ-exploit</Category></Include>
+		</Menu>
+		<Menu>
+			<Name>Reverse</Name>
+			<Directory>snj-tools-reverse.directory</Directory>
+			<Include><Category>X-SNJ-reverse</Category></Include>
+		</Menu>
+		<Menu>
+			<Name>Anon</Name>
+			<Directory>snj-tools-anon.directory</Directory>
+			<Include><Category>X-SNJ-anon</Category></Include>
+		</Menu>
+	</Menu>
+</Menu>

@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "SNJ OS"
+            }
+        ],
+        "Id": "SNJ",
+        "License": "CC-BY-SA-4.0",
+        "Name": "SNJ Dots"
+    }
+}

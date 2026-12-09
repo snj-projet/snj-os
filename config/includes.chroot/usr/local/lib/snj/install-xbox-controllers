@@ -1,0 +1,84 @@
+#!/bin/bash
+# Pilotes des manettes Xbox (compilés avec DKMS pour chaque noyau installé).
+#   install-xbox-controllers            xpadneo : manettes Xbox One / Series en Bluetooth
+#                                       (installé d'office par le hook 0400)
+#   install-xbox-controllers --dongle   xone : le dongle sans fil Xbox (adaptateur USB), avec son
+#                                       firmware téléchargé chez Microsoft (SNJ Setup › Pilotes)
+# Les manettes Xbox en câble, PlayStation et Switch Pro marchent sans rien installer.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+XPADNEO_VERSION="0.10.5"   # github.com/atar-axis/xpadneo (version publiée)
+XONE_VERSION="0.5.8"       # github.com/dlundqvist/xone (suite maintenue de medusalix/xone)
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+kernels() {
+	# les noyaux installés qui ont leurs en-têtes (sinon DKMS ne peut rien compiler)
+	for k in /lib/modules/*; do
+		[ -e "$k/build" ] && basename "$k"
+	done
+}
+
+fetch() {  # fetch <dépôt> <version> : archive de la version publiée, dans $TMP
+	wget -qO "$TMP/$2.tar.gz" "https://github.com/$1/archive/refs/tags/v$2.tar.gz"
+	tar -xzf "$TMP/$2.tar.gz" -C "$TMP"
+}
+
+dkms_install() {  # dkms_install <module> <version>
+	local k built=0
+	for k in $(kernels); do
+		dkms install -m "$1" -v "$2" -k "$k" --force && built=1
+	done
+	[ "$built" = 1 ] || { echo "Aucun noyau avec ses en-têtes : $1 non compilé." >&2; return 1; }
+}
+
+xpadneo() {
+	if dkms status -m hid-xpadneo -v "$XPADNEO_VERSION" 2>/dev/null | grep -q installed; then
+		echo "xpadneo $XPADNEO_VERSION déjà installé."
+		return 0
+	fi
+	echo "Pilote des manettes Xbox en Bluetooth (xpadneo $XPADNEO_VERSION)…"
+	fetch atar-axis/xpadneo "$XPADNEO_VERSION"
+	local src="$TMP/xpadneo-$XPADNEO_VERSION/hid-xpadneo" dest="/usr/src/hid-xpadneo-$XPADNEO_VERSION"
+	rm -rf "$dest"
+	mkdir -p "$dest"
+	cp -r "$src/src" "$src/dkms.post_install" "$src/dkms.post_remove" "$dest/"
+	sed "s/\"@DO_NOT_CHANGE@\"/\"$XPADNEO_VERSION\"/" "$src/dkms.conf.in" > "$dest/dkms.conf"
+	install -D -m 644 "$src/etc-modprobe.d/xpadneo.conf" /etc/modprobe.d/xpadneo.conf
+	install -D -m 644 -t /etc/udev/rules.d "$src"/etc-udev-rules.d/*.rules
+	dkms add -m hid-xpadneo -v "$XPADNEO_VERSION" 2>/dev/null || true
+	dkms_install hid-xpadneo "$XPADNEO_VERSION"
+	echo "Manettes Xbox en Bluetooth prêtes."
+}
+
+xone() {
+	apt-get install -y curl libarchive-tools
+	fetch dlundqvist/xone "$XONE_VERSION"
+	local src="$TMP/xone-$XONE_VERSION" dest="/usr/src/xone-$XONE_VERSION"
+	if ! dkms status -m xone -v "$XONE_VERSION" 2>/dev/null | grep -q installed; then
+		echo "Pilote du dongle sans fil Xbox (xone $XONE_VERSION)…"
+		rm -rf "$dest"
+		cp -r "$src" "$dest"
+		find "$dest" -type f \( -name dkms.conf -o -name '*.c' \) -exec sed -i "s/#VERSION#/$XONE_VERSION/" {} +
+		dkms add -m xone -v "$XONE_VERSION" 2>/dev/null || true
+		dkms_install xone "$XONE_VERSION"
+		# xone remplace xpad (manettes en câble) et mt76x2u (qui prendrait le dongle pour une clé Wi-Fi)
+		install -D -m 644 "$src/install/modprobe.conf" /etc/modprobe.d/xone-blacklist.conf
+	else
+		echo "xone $XONE_VERSION déjà installé."
+	fi
+	echo "Firmware du dongle (fourni par Microsoft, conditions : https://www.microsoft.com/legal/terms-of-use)…"
+	(cd "$TMP" && bash "$src/install/firmware.sh" --skip-disclaimer)
+	modprobe -r xpad mt76x2u 2>/dev/null || true
+	modprobe xone_dongle 2>/dev/null || true
+	echo "Dongle sans fil Xbox prêt : branche-le (ou rebranche-le)."
+}
+
+apt-get install -y dkms linux-headers-amd64 wget
+case "${1:-}" in
+	--dongle) xone ;;
+	"") xpadneo ;;
+	*) echo "usage : install-xbox-controllers [--dongle]" >&2; exit 2 ;;
+esac

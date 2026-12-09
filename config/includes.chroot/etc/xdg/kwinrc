@@ -1,0 +1,21 @@
+# Multitâche façon Windows : ancrage des fenêtres sur les bords (Aero Snap),
+# Alt+Tab en grille de miniatures, déchirure autorisée en plein écran pour les jeux.
+[Windows]
+ElectricBorderMaximize=true
+ElectricBorderTiling=true
+ElectricBorderCornerRatio=0.25
+
+[TabBox]
+LayoutName=thumbnail_grid
+
+[Compositing]
+AllowTearing=true
+
+[Plugins]
+# Effets coûteux désactivés pour la légèreté
+blurEnabled=false
+contrastEnabled=false
+
+[org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze

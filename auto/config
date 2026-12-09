@@ -1,0 +1,22 @@
+#!/bin/sh
+# Configuration live-build de SNJ OS (Debian 13 "trixie", amd64).
+set -e
+
+lb config noauto \
+	--mode debian \
+	--distribution trixie \
+	--architectures amd64 \
+	--archive-areas "main contrib non-free non-free-firmware" \
+	--updates true \
+	--security true \
+	--backports true \
+	--debian-installer none \
+	--binary-images iso-hybrid \
+	--bootloaders "grub-efi,syslinux" \
+	--memtest none \
+	--firmware-chroot true \
+	--iso-application "SNJ OS" \
+	--iso-publisher "SNJ OS project" \
+	--iso-volume "SNJ_OS" \
+	--bootappend-live "boot=live components quiet splash locales=fr_FR.UTF-8,en_US.UTF-8keyboard-layouts=fr timezone=Europe/Paris username=snj user-fullname=SNJ hostname=snj-os user-default-groups=audio,cdrom,dip,floppy,video,plugdev,netdev,powerdev,scanner,bluetooth,wireshark,gamemode" \
+	"${@}"

@@ -1,0 +1,5 @@
+# Kali ne remplace jamais un paquet Debian automatiquement.
+# Installer un outil Kali :  sudo apt install <paquet>/kali-rolling
+Package: *
+Pin: release o=Kali
+Pin-Priority: 50

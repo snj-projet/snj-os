@@ -1,0 +1,16 @@
+[Default Applications]
+application/x-ms-dos-executable=snj-wine.desktop
+application/x-dosexec=snj-wine.desktop
+application/x-ms-ne-executable=snj-wine.desktop
+application/x-msdownload=snj-wine.desktop
+application/vnd.microsoft.portable-executable=snj-wine.desktop
+application/x-msi=snj-wine.desktop
+application/x-ms-shortcut=snj-wine.desktop
+application/x-bat=snj-wine.desktop
+
+[Added Associations]
+application/x-ms-dos-executable=snj-wine.desktop;
+application/x-dosexec=snj-wine.desktop;
+application/x-msdownload=snj-wine.desktop;
+application/vnd.microsoft.portable-executable=snj-wine.desktop;
+application/x-msi=snj-wine.desktop;

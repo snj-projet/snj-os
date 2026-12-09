@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Mises à jour des applis (Flathub) une par une, chacune avec un point de retour.
+
+Avant chaque appli, la version installée est notée (son « commit » Flatpak : la mini sauvegarde).
+Après la mise à jour, l'appli est vérifiée : installée, sur la nouvelle version, fichiers intacts.
+En cas de problème, la version d'avant est remise tout de suite, et SNJ Setup demande :
+réessayer, ou annuler et attendre la mise à jour suivante (cette version-là est alors sautée).
+
+    snj-app-update                  met à jour tout ce qui a une mise à jour (sauf les versions sautées)
+    snj-app-update --only REF...    seulement ces applis (bouton « Réessayer »)
+    snj-app-update --skip REF COMMIT   saute cette version (bouton « Annuler »)
+    snj-app-update --count          affiche le nombre de mises à jour proposées (notification)
+
+Résultat de la dernière passe : ~/.local/state/snj/last-update.json (lu par SNJ Setup).
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "snj"
+SKIPPED = STATE / "updates-skipped.json"
+RESULT = STATE / "last-update.json"
+
+
+def flatpak(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["flatpak", *args], capture_output=True, text=True)
+
+
+def table(*args: str) -> list[list[str]]:
+    out = flatpak(*args).stdout
+    return [line.split("\t") for line in out.splitlines() if line.strip()]
+
+
+def installed() -> dict[str, str]:
+    """ref -> commit installé"""
+    return {r[0]: r[1] for r in table("list", "--system", "--columns=ref:f,active:f") if len(r) >= 2}
+
+
+def pending() -> dict[str, str]:
+    """ref -> commit proposé par Flathub"""
+    return {r[0]: r[1] for r in table("remote-ls", "--updates", "--system", "--columns=ref:f,commit:f")
+            if len(r) >= 2}
+
+
+def names() -> dict[str, str]:
+    return {r[0]: r[1] for r in table("list", "--system", "--columns=ref:f,name:f") if len(r) >= 2}
+
+
+def load(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save(path: Path, data: dict) -> None:
+    STATE.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=1, ensure_ascii=False))
+
+
+def run_live(*args: str) -> int:
+    """flatpak avec sa sortie affichée (SNJ Setup › Détails)"""
+    return subprocess.run(["flatpak", *args]).returncode
+
+
+def healthy(ref: str, expected: str) -> bool:
+    if flatpak("info", "--system", ref).returncode != 0:
+        return False
+    if installed().get(ref) != expected:
+        return False
+    # les fichiers de la nouvelle version sont bien là (métadonnées et contenu)
+    where = flatpak("info", "--system", "--show-location", ref).stdout.strip()
+    return bool(where) and (Path(where) / "metadata").is_file() and (Path(where) / "files").is_dir()
+
+
+def todo(only: list[str] | None) -> tuple[dict[str, str], list[str]]:
+    skipped = load(SKIPPED)
+    updates = pending()
+    # une version sautée ne compte plus dès qu'une plus récente arrive
+    skipped = {ref: c for ref, c in skipped.items() if updates.get(ref) == c}
+    save(SKIPPED, skipped)
+    if only:
+        return {ref: updates[ref] for ref in only if ref in updates}, []
+    return ({ref: c for ref, c in updates.items() if skipped.get(ref) != c},
+            [ref for ref in updates if skipped.get(ref) == updates[ref]])
+
+
+def update(only: list[str] | None) -> int:
+    work, skipped = todo(only)
+    label = names()
+    before = installed()
+    result = {"updated": [], "failed": [], "skipped": skipped}
+    if not work:
+        print("Toutes les applis sont à jour." + (f" ({len(skipped)} version(s) sautée(s))" if skipped else ""))
+    # les bibliothèques (runtimes) d'abord : les applis en ont besoin
+    for ref in sorted(work, key=lambda r: not r.startswith("runtime/")):
+        commit = work[ref]
+        name = label.get(ref) or ref.split("/")[1]
+        print(f"==> {name}", flush=True)
+        ok = run_live("update", "--system", "-y", "--noninteractive", ref) == 0 and healthy(ref, commit)
+        if ok:
+            result["updated"].append({"ref": ref, "name": name})
+            continue
+        restored = False
+        old = before.get(ref)
+        if old:
+            print(f"Problème avec {name} : retour à la version d'avant…", flush=True)
+            restored = run_live("update", "--system", "-y", "--noninteractive", f"--commit={old}", ref) == 0 \
+                and installed().get(ref) == old
+        result["failed"].append({"ref": ref, "name": name, "commit": commit, "restored": restored})
+    save(RESULT, result)
+    n_ok, n_bad = len(result["updated"]), len(result["failed"])
+    if work:
+        print(f"{n_ok} appli(s) mise(s) à jour" + (f", {n_bad} remise(s) comme avant" if n_bad else "") + ".")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    if argv[:1] == ["--count"]:
+        work, _ = todo(None)
+        print(len(work))
+        return 0
+    if argv[:1] == ["--skip"] and len(argv) == 3:
+        skipped = load(SKIPPED)
+        skipped[argv[1]] = argv[2]
+        save(SKIPPED, skipped)
+        return 0
+    if argv[:1] == ["--only"]:
+        return update(argv[1:])
+    if not argv:
+        return update(None)
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

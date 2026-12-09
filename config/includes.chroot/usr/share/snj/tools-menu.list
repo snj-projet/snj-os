@@ -1,0 +1,101 @@
+# Entrées du menu « Tools » de SNJ OS.
+# Format : catégorie|binaire ou chemin à vérifier|Nom affiché|action
+#   action = term:<commande d'aide>  -> ouvre Konsole avec l'aide puis un shell prêt
+#   action = gui:<commande>          -> lance l'application graphique
+# Une entrée n'est créée que si l'outil est vraiment installé.
+# Lu par : config/hooks/normal/0600-snj-tools-menu.hook.chroot
+# Catégories : recon sniff web passwords wifi exploit reverse anon root
+
+# --- Reconnaissance
+recon|nmap|Nmap|term:nmap -h
+recon|masscan|Masscan|term:masscan --help
+recon|netdiscover|Netdiscover|term:netdiscover -h
+recon|arp-scan|ARP-scan|term:arp-scan --help
+recon|whois|Whois|term:whois --help
+recon|dig|Dig (DNS)|term:dig -h
+recon|nbtscan|NBTscan|term:nbtscan
+recon|onesixtyone|Onesixtyone (SNMP)|term:onesixtyone
+recon|snmpwalk|SNMPwalk|term:snmpwalk -h
+recon|smbclient|SMBclient|term:smbclient --help
+recon|enum4linux|Enum4linux|term:enum4linux -h
+recon|amass|Amass|term:amass -h
+recon|subfinder|Subfinder|term:subfinder -h
+recon|recon-ng|Recon-ng|term:recon-ng -h
+recon|sherlock|Sherlock (OSINT)|term:sherlock --help
+
+# --- Réseau & trafic
+sniff|wireshark|Wireshark|gui:wireshark
+sniff|tshark|TShark|term:tshark -h
+sniff|tcpdump|Tcpdump|term:tcpdump -h
+sniff|ettercap|Ettercap|gui:ettercap -G
+sniff|dsniff|Dsniff|term:dsniff -h
+sniff|bettercap|Bettercap|term:bettercap -h
+sniff|responder|Responder|term:responder -h
+
+# --- Web
+web|burpsuite|Burp Suite|gui:burpsuite
+web|zaproxy|OWASP ZAP|gui:zaproxy
+web|sqlmap|SQLmap|term:sqlmap -h
+web|nikto|Nikto|term:nikto -H
+web|gobuster|Gobuster|term:gobuster -h
+web|ffuf|FFUF|term:ffuf -h
+web|dirb|Dirb|term:dirb
+web|whatweb|WhatWeb|term:whatweb -h
+web|wfuzz|Wfuzz|term:wfuzz -h
+web|nuclei|Nuclei|term:nuclei -h
+
+# --- Mots de passe
+passwords|john|John the Ripper|term:john
+passwords|hashcat|Hashcat|term:hashcat -h
+passwords|hydra|Hydra|term:hydra -h
+passwords|medusa|Medusa|term:medusa -h
+passwords|ncrack|Ncrack|term:ncrack -h
+passwords|crunch|Crunch|term:crunch
+passwords|cewl|CeWL|term:cewl -h
+passwords|hashid|HashID|term:hashid -h
+passwords|/usr/share/wordlists|Wordlists|term:ls -la /usr/share/wordlists
+passwords|/usr/share/seclists|SecLists|term:ls /usr/share/seclists
+
+# --- Wi-Fi
+wifi|aircrack-ng|Aircrack-ng|term:aircrack-ng --help
+wifi|airmon-ng|Airmon-ng (mode moniteur)|term:airmon-ng
+wifi|reaver|Reaver (WPS)|term:reaver -h
+wifi|pixiewps|PixieWPS|term:pixiewps -h
+wifi|mdk4|MDK4|term:mdk4 --help
+wifi|hcxdumptool|HCXdumptool|term:hcxdumptool -h
+wifi|hcxpcapngtool|HCXpcapngtool|term:hcxpcapngtool -h
+wifi|macchanger|Macchanger|term:macchanger -h
+
+# --- Exploitation & Active Directory
+exploit|searchsploit|SearchSploit (Exploit-DB)|term:searchsploit -h
+exploit|msfconsole|Metasploit|term:msfconsole -h
+exploit|impacket-secretsdump|Impacket|term:ls /usr/bin/impacket-*
+exploit|netexec|NetExec|term:netexec -h
+exploit|evil-winrm|Evil-WinRM|term:evil-winrm -h
+exploit|distrobox|Boîte Kali complète (Metasploit, NetExec…)|gui:konsole -e /usr/local/bin/snj-kali
+
+# --- Reverse & forensic
+reverse|ghidra|Ghidra|gui:ghidra
+reverse|r2|Radare2|term:r2 -h
+reverse|gdb|GDB|term:gdb --help
+reverse|pwn|Pwntools|term:pwn -h
+reverse|strace|Strace|term:strace -h
+reverse|ltrace|Ltrace|term:ltrace --help
+reverse|nasm|NASM|term:nasm -h
+reverse|binwalk|Binwalk|term:binwalk -h
+reverse|foremost|Foremost|term:foremost -h
+reverse|fls|Sleuth Kit|term:fls -V
+reverse|exiftool|ExifTool|term:exiftool -ver
+reverse|steghide|Steghide|term:steghide --help
+
+# --- Anonymat & tunnels
+anon|tor|Tor|term:tor --help
+anon|proxychains4|Proxychains|term:proxychains4 -h
+anon|socat|Socat|term:socat -h
+anon|nc|Netcat|term:nc -h
+anon|openvpn|OpenVPN|term:openvpn --help
+anon|wg|WireGuard|term:wg --help
+
+# --- Racine du dossier Tools
+root|snj-setup|Installer plus d'outils (SNJ Setup)|gui:/usr/local/bin/snj-setup
+root|konsole|Terminal root|gui:konsole -e sudo -i

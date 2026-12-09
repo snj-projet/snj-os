@@ -1,0 +1,25 @@
+#!/bin/sh
+# Pose les icônes SNJ sur le bureau, une seule fois par utilisateur.
+# En session live, ajoute aussi « Installer SNJ OS ».
+# Lancé à l'ouverture de session par /etc/xdg/autostart/snj-desktop-icons.desktop
+MARK="${XDG_CONFIG_HOME:-$HOME/.config}/snj-desktop-icons.done"
+[ -e "$MARK" ] && exit 0
+
+xdg-user-dirs-update 2>/dev/null || true
+DESK=$(xdg-user-dir DESKTOP 2>/dev/null)
+[ -n "$DESK" ] && [ "$DESK" != "$HOME" ] || DESK="$HOME/Desktop"
+mkdir -p "$DESK"
+
+place() {
+	[ -e "/usr/share/applications/$1" ] || return 0
+	cp "/usr/share/applications/$1" "$DESK/$1"
+	chmod +x "$DESK/$1"
+}
+
+place snj-setup.desktop
+if [ -d /run/live/medium ]; then
+	place calamares-install-debian.desktop
+fi
+
+mkdir -p "$(dirname "$MARK")"
+touch "$MARK"

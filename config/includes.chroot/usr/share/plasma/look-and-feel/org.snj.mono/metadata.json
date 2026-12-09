@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "SNJ OS"
+            }
+        ],
+        "Category": "",
+        "Description": "Monochrome, points et accent rouge : le thème par défaut de SNJ OS",
+        "Id": "org.snj.mono",
+        "License": "GPL-3.0-or-later",
+        "Name": "SNJ Mono",
+        "Version": "0.1"
+    },
+    "X-Plasma-APIVersion": "2"
+}

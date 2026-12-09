@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Bienvenue sur SNJ OS
+Comment=Ouvre SNJ Setup avec un mot d'accueil, une seule fois
+Exec=snj-setup --welcome
+Icon=snj-setup
+NoDisplay=true
+X-KDE-autostart-phase=2

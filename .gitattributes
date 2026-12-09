@@ -1,0 +1,7 @@
+# Scripts Linux : fins de ligne LF obligatoires, même édités sous Windows
+* text=auto eol=lf
+*.ttf binary
+*.png binary
+*.gpg binary
+*.deb binary
+*.svg text eol=lf

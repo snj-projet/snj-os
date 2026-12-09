@@ -1,0 +1,8 @@
+# Dépôt Kali, verrouillé en priorité basse (voir /etc/apt/preferences.d/kali.pref).
+# Debian reste prioritaire : seuls les paquets demandés explicitement
+# (paquet/kali-rolling) viennent de Kali.
+Types: deb
+URIs: http://http.kali.org/kali
+Suites: kali-rolling
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/kali-archive-keyring.gpg

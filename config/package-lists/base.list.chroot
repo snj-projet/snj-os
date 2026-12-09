@@ -1,0 +1,51 @@
+# Système de base, matériel, légèreté
+sudo
+locales
+console-setup
+keyboard-configuration
+network-manager
+pipewire-audio
+wireplumber
+bluez
+firmware-linux
+firmware-misc-nonfree
+firmware-iwlwifi
+firmware-realtek
+firmware-amd-graphics
+firmware-intel-sound
+intel-microcode
+amd64-microcode
+zram-tools
+earlyoom
+curl
+wget
+git
+htop
+btop
+fastfetch
+bash-completion
+whiptail
+distrobox
+podman
+flatpak
+ntfs-3g
+exfatprogs
+dosfstools
+7zip
+unrar
+unzip
+zip
+pciutils
+
+# Animation de démarrage SNJ (thème dans /usr/share/plymouth/themes/snj)
+plymouth
+plymouth-label
+
+# SNJ Setup (application graphique) : Qt pour Python, demande de mot de passe
+python3-pyqt6
+pkexec
+polkit-kde-agent-1
+
+# Installeur graphique
+calamares
+calamares-settings-debian

@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Icône de mises à jour dans la zone de notification (en bas à droite, à côté de la flèche).
+
+Regarde 3 min après l'ouverture de session puis toutes les 4 h s'il y a des mises à jour
+(système, applis Flathub, Lagon). S'il y en a : une icône et une notification qui les proposent.
+Rien n'est installé sans l'accord de l'utilisateur : un clic ouvre SNJ Setup › Mises à jour.
+Rien à jour à proposer : pas d'icône. Ne tourne pas dans la session live (clé USB).
+"""
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+from PyQt6.QtCore import QProcess, QTimer
+from PyQt6.QtGui import QAction, QIcon
+from PyQt6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+
+SNJ = Path("/usr/local/lib/snj")
+FIRST_CHECK_MS = 3 * 60 * 1000
+EVERY_MS = 4 * 60 * 60 * 1000
+
+
+def live_session() -> bool:
+    try:
+        return "boot=live" in Path("/proc/cmdline").read_text()
+    except OSError:
+        return False
+
+
+def run(cmd: list[str]) -> subprocess.CompletedProcess | None:
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def system_updates() -> int:
+    # listes rafraîchies chaque jour par apt-daily (etc/apt/apt.conf.d/20snj-periodic)
+    out = run(["apt", "list", "--upgradable"])
+    if not out:
+        return 0
+    return sum(1 for line in out.stdout.splitlines() if "/" in line and "[" in line)
+
+
+def app_updates() -> int:
+    out = run(["python3", "-I", str(SNJ / "snj-app-update"), "--count"])
+    try:
+        return int(out.stdout.strip()) if out else 0
+    except ValueError:
+        return 0
+
+
+def lagon_update() -> str:
+    out = run([str(SNJ / "install-lagon"), "--check"])
+    return out.stdout.strip() if out and out.returncode == 0 else ""
+
+
+class Notifier:
+    def __init__(self, app: QApplication) -> None:
+        self.app = app
+        self.tray = QSystemTrayIcon(QIcon.fromTheme("system-software-update", QIcon("/usr/share/snj/logo.svg")))
+        menu = QMenu()
+        self.title = QAction("Mises à jour disponibles")
+        self.title.setEnabled(False)
+        show = QAction("Voir et installer…")
+        show.triggered.connect(self.open)
+        later = QAction("Plus tard")
+        later.triggered.connect(self.tray.hide)
+        menu.addAction(self.title)
+        menu.addSeparator()
+        menu.addAction(show)
+        menu.addAction(later)
+        self.menu = menu
+        self.tray.setContextMenu(menu)
+        self.tray.activated.connect(self._clicked)
+        self.tray.messageClicked.connect(self.open)
+        self.last_total = 0
+        QTimer.singleShot(FIRST_CHECK_MS, self.check)
+        self.timer = QTimer()
+        self.timer.timeout.connect(self.check)
+        self.timer.start(EVERY_MS)
+
+    def _clicked(self, reason: QSystemTrayIcon.ActivationReason) -> None:
+        if reason in (QSystemTrayIcon.ActivationReason.Trigger, QSystemTrayIcon.ActivationReason.DoubleClick):
+            self.open()
+
+    def open(self) -> None:
+        QProcess.startDetached("snj-setup", ["--updates"])
+        self.tray.hide()
+
+    def check(self) -> None:
+        system, apps, lagon = system_updates(), app_updates(), lagon_update()
+        total = system + apps + (1 if lagon else 0)
+        if not total:
+            self.tray.hide()
+            self.last_total = 0
+            return
+        parts = []
+        if system:
+            parts.append(f"{system} pour le système")
+        if apps:
+            parts.append(f"{apps} pour les applis")
+        if lagon:
+            parts.append(f"Lagon {lagon}")
+        text = f"{total} mise(s) à jour : " + ", ".join(parts)
+        self.title.setText(text)
+        self.tray.setToolTip(f"SNJ OS — {text}\nClique pour les voir")
+        self.tray.show()
+        if total != self.last_total:  # une seule notification par nouveauté
+            self.tray.showMessage("Mises à jour disponibles", text + ". Clique pour les installer quand tu veux.",
+                                  QSystemTrayIcon.MessageIcon.Information, 10000)
+        self.last_total = total
+
+
+def main() -> int:
+    if live_session():
+        return 0
+    app = QApplication(sys.argv)
+    app.setApplicationName("Mises à jour SNJ")
+    app.setDesktopFileName("snj-update-notifier")
+    app.setQuitOnLastWindowClosed(False)
+    if not QSystemTrayIcon.isSystemTrayAvailable():
+        return 0
+    notifier = Notifier(app)  # noqa: F841 (gardé en vie pendant app.exec)
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

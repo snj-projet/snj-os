@@ -1,0 +1,23 @@
+#!/bin/sh
+# Installe ou met à jour les outils de /usr/share/snj/cyber-tools.list, un par un.
+# Ordre : installation normale (Debian, ou Kali si l'outil n'existe que là),
+# puis forçage Kali (paquet/kali-rolling). Un échec n'interrompt pas les autres.
+# Appelé par : hook 0500 (construction de l'ISO) et snj-root cyber (SNJ Setup).
+# Écrit : /var/log/snj-cyber-tools.log  (lignes « ok|kali|ECHEC <paquet> »)
+export DEBIAN_FRONTEND=noninteractive
+
+LIST=/usr/share/snj/cyber-tools.list
+LOG=/var/log/snj-cyber-tools.log
+: > "$LOG"
+
+grep -v '^\s*#' "$LIST" | grep -v '^\s*$' | while read -r pkg; do
+	if apt-get install -y "$pkg" >/dev/null 2>&1; then
+		echo "ok     $pkg"
+	elif apt-get install -y "$pkg/kali-rolling" >/dev/null 2>&1; then
+		echo "kali   $pkg"
+	else
+		echo "ECHEC  $pkg"
+	fi | tee -a "$LOG"
+done
+
+echo "Terminé : $(grep -c '^ok\|^kali' "$LOG") installés, $(grep -c '^ECHEC' "$LOG") en échec."

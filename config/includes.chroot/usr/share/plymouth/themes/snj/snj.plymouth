@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=SNJ
+Description=SNJ OS : logo à points et point rouge qui pulse
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/snj
+ScriptFile=/usr/share/plymouth/themes/snj/snj.script

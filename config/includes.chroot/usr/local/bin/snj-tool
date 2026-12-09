@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Ouvre un outil du menu Tools : bannière, aide de l'outil, puis un shell prêt à l'emploi.
+# Usage : snj-tool <nom> [commande d'aide...]
+tool="${1:-outil}"
+shift || true
+
+printf '\n  \e[1;31m●\e[0m \e[1mSNJ Tools · %s\e[0m\n\n' "$tool"
+if [ "$#" -gt 0 ]; then
+	"$@" 2>&1 | head -n 80
+fi
+printf '\n\e[2m  Tape tes commandes ci-dessous. Ajoute sudo si l'\''outil demande les droits root.\n  Manuel complet : man %s\e[0m\n\n' "$tool"
+exec bash

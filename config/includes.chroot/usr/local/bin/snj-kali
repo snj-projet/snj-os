@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Ouvre la boîte Kali (distrobox). La crée au premier lancement avec les outils Kali par défaut.
+set -e
+if ! distrobox list 2>/dev/null | grep -qw kali; then
+	echo "Première utilisation : création de la boîte Kali (10 à 30 min, connexion requise)..."
+	distrobox create --name kali --image docker.io/kalilinux/kali-rolling:latest --yes
+	distrobox enter kali -- sudo sh -c 'apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y kali-linux-default'
+fi
+exec distrobox enter kali

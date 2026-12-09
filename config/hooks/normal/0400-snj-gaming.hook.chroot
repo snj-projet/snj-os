@@ -1,0 +1,42 @@
+#!/bin/sh
+# Jeu : architecture i386 (Steam, Wine), Vulkan, GameMode, MangoHud, Flathub.
+set -e
+export DEBIAN_FRONTEND=noninteractive
+
+dpkg --add-architecture i386
+apt-get update
+
+try_install() {
+	for pkg in "$@"; do
+		if apt-get install -y "$pkg"; then
+			echo "SNJ-OK $pkg"
+		else
+			echo "SNJ-FAIL gaming: $pkg"
+		fi
+	done
+}
+
+# Liste partagée avec le paquet snj-os (mises à jour) : /usr/share/snj/gaming.list
+# shellcheck disable=SC2046
+try_install $(grep -v '^\s*#' /usr/share/snj/gaming.list | grep -v '^\s*$')
+
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo \
+	|| echo "SNJ-FAIL gaming: flathub"
+
+# Launcher Epic Games officiel pour Linux (Fortnite en bêta, jeux Epic via Proton)
+if /usr/local/lib/snj/install-epic; then
+	echo "SNJ-OK epic-games-launcher"
+else
+	echo "SNJ-FAIL gaming: epic-games-launcher (installable ensuite depuis SNJ Setup)"
+fi
+
+# Manettes Xbox en Bluetooth (xpadneo, compilé par DKMS pour le noyau de l'image).
+# Le dongle sans fil Xbox (xone) s'installe à la demande : SNJ Setup › Pilotes.
+if /usr/local/lib/snj/install-xbox-controllers; then
+	echo "SNJ-OK xpadneo"
+else
+	echo "SNJ-FAIL gaming: xpadneo (manettes Xbox en Bluetooth)"
+fi
+# La clé de signature DKMS créée ici ne doit pas être la même sur tous les PC : on la jette.
+# Chaque PC crée la sienne quand il en a besoin (snj-root mok / nvidia, avec Secure Boot).
+rm -f /var/lib/dkms/mok.key /var/lib/dkms/mok.pub

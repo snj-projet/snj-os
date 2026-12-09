@@ -1,0 +1,3 @@
+#!/bin/sh
+# Lance SNJ Setup, l'application graphique de configuration de SNJ OS.
+exec python3 /usr/local/lib/snj/snj-setup.py "$@"

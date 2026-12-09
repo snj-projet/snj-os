@@ -1,0 +1,13 @@
+#!/bin/sh
+# Paquet snj-os : désinstallation. Rend à Debian son os-release.
+set -e
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+	if [ "$(dpkg-divert --listpackage /usr/lib/os-release)" = snj-os ]; then
+		rm -f /usr/lib/os-release
+		dpkg-divert --package snj-os --remove --rename --divert /usr/lib/os-release.debian /usr/lib/os-release
+	fi
+fi
+if [ "$1" = purge ]; then
+	rm -rf /var/lib/snj/migrations.done /var/lib/snj/plymouth.sum
+fi
+exit 0

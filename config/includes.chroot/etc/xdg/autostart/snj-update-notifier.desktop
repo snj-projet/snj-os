@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Mises à jour SNJ
+Comment=Propose les mises à jour (système, applis, Lagon) sans les forcer
+Exec=python3 /usr/local/lib/snj/snj-update-notifier
+Icon=system-software-update
+NoDisplay=true
+X-KDE-autostart-phase=2

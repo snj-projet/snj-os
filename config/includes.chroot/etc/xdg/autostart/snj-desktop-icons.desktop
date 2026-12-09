@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=SNJ : icônes du bureau
+Exec=/usr/local/bin/snj-desktop-icons
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=1

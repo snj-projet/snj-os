@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=SNJ Setup
+Comment=Jeu, pilotes, outils cyber et mises à jour
+Exec=/usr/local/bin/snj-setup
+Icon=/usr/share/snj/logo.svg
+Categories=System;Settings;
+Terminal=false

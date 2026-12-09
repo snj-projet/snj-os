@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Discover Notifier
+# SNJ OS a sa propre notification (snj-update-notifier) qui passe par les mises à jour vérifiées
+Hidden=true

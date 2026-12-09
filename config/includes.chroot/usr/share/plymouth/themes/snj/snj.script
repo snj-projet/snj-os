@@ -1,0 +1,44 @@
+# Animation de démarrage de SNJ OS : fond noir, « SNJ OS » en points, point rouge qui pulse.
+# Images : bootlogo.png et dot.png, rendues par build.sh depuis tools/gen_art.py.
+
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+logo.image = Image("bootlogo.png");
+logo.sprite = Sprite(logo.image);
+logo.x = Window.GetX() + Window.GetWidth() / 2 - logo.image.GetWidth() / 2;
+logo.y = Window.GetY() + Window.GetHeight() / 2 - logo.image.GetHeight() / 2;
+logo.sprite.SetPosition(logo.x, logo.y, 1);
+
+dot.image = Image("dot.png");
+dot.sprite = Sprite(dot.image);
+dot.sprite.SetPosition(logo.x + logo.image.GetWidth() + 16,
+                       logo.y + logo.image.GetHeight() - dot.image.GetHeight(), 2);
+
+t = 0;
+fun refresh_callback() {
+    t = t + 1;
+    dot.sprite.SetOpacity(0.2 + 0.8 * (Math.Sin(t / 12) + 1) / 2);
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# Disque chiffré : invite de mot de passe sous le logo
+prompt.sprite = Sprite();
+fun display_password_callback(text, bullets) {
+    s = text + "  ";
+    i = 0;
+    while (i < bullets) {
+        s = s + "*";
+        i = i + 1;
+    }
+    prompt.image = Image.Text(s, 0.95, 0.95, 0.95);
+    prompt.sprite.SetImage(prompt.image);
+    prompt.sprite.SetPosition(Window.GetX() + Window.GetWidth() / 2 - prompt.image.GetWidth() / 2,
+                              logo.y + logo.image.GetHeight() + 60, 3);
+    prompt.sprite.SetOpacity(1);
+}
+fun display_normal_callback() {
+    prompt.sprite.SetOpacity(0);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+Plymouth.SetDisplayNormalFunction(display_normal_callback);

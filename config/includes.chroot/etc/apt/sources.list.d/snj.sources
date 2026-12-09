@@ -1,0 +1,8 @@
+# Mises à jour de SNJ OS : publiées par GitHub (snj-projet/snj-os) à chaque modification,
+# signées par la clé SNJ OS. Proposées par la notification en bas à droite, jamais forcées.
+Types: deb
+URIs: https://snj-projet.github.io/snj-os
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/snj-archive-keyring.gpg

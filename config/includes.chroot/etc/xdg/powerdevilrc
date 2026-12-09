@@ -1,0 +1,12 @@
+# Mode d'énergie automatique (comme Windows), réglable ensuite dans SNJ Setup › Pilotes ou
+# Configuration du système › Gestion de l'énergie :
+#   sur secteur (et tout PC fixe) : Performances optimales
+#   sur batterie : Équilibré ; batterie faible : Économie d'énergie
+[AC][Performance]
+PowerProfile=performance
+
+[Battery][Performance]
+PowerProfile=balanced
+
+[LowBattery][Performance]
+PowerProfile=power-saver
