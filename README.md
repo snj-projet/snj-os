@@ -109,11 +109,3 @@ tools/assets.sh              génère police, fonds d'écran, logos (non version
 tools/gen_art.py             dessine fond d'écran et logo en points
 .github/workflows/release.yml  publie les mises à jour à chaque push
 ```
-
-## Feuille de route
-
-- [ ] Premier build + test en machine virtuelle
-- [ ] Thème GRUB et écran de démarrage (Plymouth) en points
-- [ ] Habillage de l'installeur Calamares
-- [ ] Thème d'icônes monochrome
-- [ ] Application d'accueil graphique (remplacer le menu texte de snj-setup)
