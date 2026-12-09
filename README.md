@@ -87,10 +87,6 @@ Tout ce que SNJ OS ajoute à Debian est dans un paquet, `snj-os`. À chaque push
 - Version = date et heure de publication (`2026.12.09.1830`), visible dans « À propos de ce système ».
 - Seuls les PC installés avec un ISO récent (qui contient `etc/apt/sources.list.d/snj.sources`) reçoivent ces mises à jour. L'ISO, trop gros pour GitHub (6,5 Go), se construit en local avec `build.sh`.
 
-Réglages GitHub (une fois) :
-1. Settings › Pages › Build and deployment › Source : **GitHub Actions**.
-2. Settings › Secrets and variables › Actions › New repository secret : `SNJ_REPO_GPG_KEY` = contenu de la clé privée de signature (gardée hors du dépôt, avec une copie de sauvegarde hors ligne). Sa clé publique est `config/includes.chroot/usr/share/keyrings/snj-archive-keyring.gpg`. Perdre la clé privée = plus de mises à jour possibles pour les PC existants ; la laisser fuiter = n'importe qui pourrait leur envoyer une fausse mise à jour.
-
 ## Arborescence
 
 ```
