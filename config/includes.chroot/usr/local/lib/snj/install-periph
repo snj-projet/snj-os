@@ -1,0 +1,120 @@
+#!/bin/bash
+# Logiciels de périphériques (souris, claviers, RGB) : ceux qui remplacent les « hubs » des marques
+# (G Hub, Synapse, iCUE…, absents de Linux). Ils ont besoin de réglages système qu'une appli Flathub
+# seule ne peut pas faire (pilote, service, règles udev, groupe) : d'où ce script root.
+#   piper          Piper + ratbagd (Debian)        souris Logitech G, SteelSeries, Roccat…
+#   solaar         Solaar (Debian)                 Logitech sans fil (Lightspeed, Unifying, Bolt)
+#   razer          OpenRazer (Debian, pilote DKMS) + Polychromatic (Flathub)
+#   corsair        ckb-next (Debian) + son service
+#   input-remapper Input Remapper (Debian) + son service
+#   openrgb        règles udev et i2c pour OpenRGB (Flathub, installé avant par SNJ Setup)
+# Usage : install-periph <nom> [--remove]
+# Appelé par : snj-root app / app-remove (SNJ Setup › Jeux › Périphériques)
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+NAME="${1:-}"
+REMOVE=0
+[ "${2:-}" = "--remove" ] && REMOVE=1
+FLATHUB_URL=https://dl.flathub.org/repo/flathub.flatpakrepo
+POLY=app.polychromatic.controller
+OPENRGB=org.openrgb.OpenRGB
+OPENRGB_RULES=/etc/udev/rules.d/60-openrgb.rules
+I2C_CONF=/etc/modules-load.d/snj-openrgb.conf
+# Compte qui a demandé l'installation (pkexec), pour le groupe plugdev (Razer)
+USER_NAME=$(id -nu "${PKEXEC_UID:-}" 2>/dev/null || true)
+
+die() { echo "$*" >&2; exit 1; }
+
+flatpak_add() {
+	flatpak remote-add --system --if-not-exists flathub "$FLATHUB_URL"
+	flatpak install --system -y --noninteractive flathub "$1"
+}
+
+udev_reload() {
+	udevadm control --reload-rules || true
+	udevadm trigger || true
+}
+
+openrgb_rules() {
+	local tmp
+	flatpak info --system "$OPENRGB" >/dev/null 2>&1 || flatpak_add "$OPENRGB"
+	tmp=$(mktemp)
+	# OpenRGB 1.0 génère lui-même ses règles (https://openrgb.org/udev)
+	flatpak run --env=QT_QPA_PLATFORM=offscreen "$OPENRGB" --print-udev-rules > "$tmp" 2>/dev/null || true
+	if ! grep -q 'SUBSYSTEM' "$tmp"; then
+		rm -f "$tmp"
+		die "OpenRGB : impossible de créer ses règles d'accès au matériel."
+	fi
+	mkdir -p /etc/udev/rules.d
+	install -m 644 "$tmp" "$OPENRGB_RULES"
+	rm -f "$tmp"
+	# RGB de la RAM et de la carte mère : passe par le bus i2c
+	echo i2c-dev > "$I2C_CONF"
+	modprobe i2c-dev 2>/dev/null || true
+	udev_reload
+	echo "OpenRGB est prêt : débranche et rebranche tes périphériques s'ils n'apparaissent pas."
+}
+
+case "$NAME:$REMOVE" in
+	piper:0)
+		apt-get install -y piper
+		echo "Piper installé : il est dans le menu des applications."
+		;;
+	solaar:0)
+		apt-get install -y solaar
+		echo "Solaar installé : débranche et rebranche le récepteur sans fil une fois."
+		;;
+	razer:0)
+		apt-get install -y linux-headers-amd64 openrazer-meta
+		flatpak_add "$POLY"
+		if [ -n "$USER_NAME" ] && [ "$USER_NAME" != root ]; then
+			usermod -aG plugdev "$USER_NAME"
+		fi
+		echo "Razer : OpenRazer et Polychromatic installés. Redémarre le PC pour charger le pilote."
+		;;
+	corsair:0)
+		apt-get install -y ckb-next
+		systemctl enable --now ckb-next-daemon.service || echo "Le service ckb-next démarrera au prochain démarrage."
+		echo "ckb-next installé : il est dans le menu des applications."
+		;;
+	input-remapper:0)
+		apt-get install -y input-remapper
+		systemctl enable --now input-remapper-daemon.service || true
+		echo "Input Remapper installé : il est dans le menu des applications."
+		;;
+	openrgb:0)
+		openrgb_rules
+		;;
+	piper:1)
+		apt-get remove -y piper
+		echo "Piper désinstallé."
+		;;
+	solaar:1)
+		apt-get remove -y solaar
+		echo "Solaar désinstallé."
+		;;
+	razer:1)
+		flatpak uninstall --system -y --noninteractive "$POLY" || true
+		apt-get remove -y openrazer-meta openrazer-daemon openrazer-driver-dkms python3-openrazer
+		echo "OpenRazer et Polychromatic désinstallés."
+		;;
+	corsair:1)
+		apt-get remove -y ckb-next
+		echo "ckb-next désinstallé."
+		;;
+	input-remapper:1)
+		apt-get remove -y input-remapper input-remapper-gtk input-remapper-daemon
+		echo "Input Remapper désinstallé."
+		;;
+	openrgb:1)
+		# l'appli Flathub est retirée par SNJ Setup ; ici, ce qu'elle avait ajouté au système
+		rm -f "$OPENRGB_RULES" "$I2C_CONF"
+		udev_reload
+		echo "Règles d'OpenRGB retirées."
+		;;
+	*)
+		echo "usage : install-periph piper|solaar|razer|corsair|input-remapper|openrgb [--remove]" >&2
+		exit 2
+		;;
+esac

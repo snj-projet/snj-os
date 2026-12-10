@@ -1,0 +1,114 @@
+#!/bin/bash
+# VPN absents de Flathub, installés depuis la source officielle de chaque marque :
+#   mullvad    dépôt apt de Mullvad (clé vérifiée par son empreinte)
+#   nordvpn    dépôt apt de NordVPN (clé vérifiée par son empreinte), appli + service
+#   windscribe paquet .deb de la dernière version GitHub de Windscribe (SHA-256 vérifié)
+# Mullvad et NordVPN se mettent ensuite à jour avec le système ; Windscribe par snj-root update.
+# Usage : install-vpn <mullvad|nordvpn|windscribe> [--remove]
+# Appelé par : snj-root app / app-remove (SNJ Setup › Applis › VPN), snj-root update (Windscribe)
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+VPN="${1:-}"
+REMOVE=0
+[ "${2:-}" = "--remove" ] && REMOVE=1
+KEYS=/usr/share/keyrings
+LISTS=/etc/apt/sources.list.d
+CACHE=/var/cache/snj/vpn
+# Compte qui a demandé l'installation (pkexec), pour le groupe nordvpn
+USER_NAME=$(id -nu "${PKEXEC_UID:-}" 2>/dev/null || true)
+
+die() { echo "$*" >&2; exit 1; }
+
+# Dépôt apt officiel : la clé téléchargée doit avoir l'empreinte attendue, sinon on arrête tout.
+add_repo() {  # nom, url de la clé, empreinte, ligne du dépôt
+	local name=$1 key_url=$2 fpr=$3 line=$4 tmp got
+	tmp=$(mktemp)
+	curl -fsSL --retry 3 "$key_url" -o "$tmp" || { rm -f "$tmp"; die "$name : clé du dépôt injoignable (internet ?)."; }
+	got=$(gpg --show-keys --with-colons "$tmp" 2>/dev/null | awk -F: '/^fpr/{print $10; exit}')
+	if [ "$got" != "$fpr" ]; then
+		rm -f "$tmp"
+		die "$name : la clé reçue n'est pas celle attendue ($got) : installation annulée."
+	fi
+	install -m 644 "$tmp" "$KEYS/$name.asc"
+	rm -f "$tmp"
+	echo "$line" > "$LISTS/$name.list"
+	# seulement ce dépôt (rapide), sans effacer les listes des autres
+	apt-get update -o Dir::Etc::sourcelist="$LISTS/$name.list" -o Dir::Etc::sourceparts=- \
+		-o APT::Get::List-Cleanup=0
+}
+
+drop_repo() { rm -f "$LISTS/$1.list" "$KEYS/$1.asc"; }
+
+installed_version() { dpkg-query -W -f='${db:Status-Abbrev} ${Version}' "$1" 2>/dev/null | awk '$1=="ii"{print $2}'; }
+
+windscribe() {
+	local api url="" sha="" ver="" deb
+	api=$(curl -fsSL --retry 3 https://api.github.com/repos/Windscribe/Desktop-App/releases/latest) \
+		|| die "Windscribe : GitHub injoignable (internet ?)."
+	read -r url sha ver < <(printf '%s' "$api" | python3 -I -c '
+import json, sys
+r = json.load(sys.stdin)
+for a in r.get("assets", []):
+    n = a.get("name", "")
+    if n.startswith("windscribe_") and n.endswith("_amd64.deb"):
+        print(a["browser_download_url"], (a.get("digest") or "").removeprefix("sha256:"), n.split("_")[1])
+        break
+') || true
+	[ -n "$url" ] && [ -n "$sha" ] || die "Windscribe : pas de paquet Linux vérifiable dans la dernière version."
+	if [ "$(installed_version windscribe)" = "$ver" ]; then
+		echo "Windscribe $ver est déjà à jour."
+		return 0
+	fi
+	mkdir -p "$CACHE"
+	deb="$CACHE/windscribe_${ver}_amd64.deb"
+	curl -fsSL --retry 3 "$url" -o "$deb" || die "Windscribe : téléchargement impossible."
+	echo "$sha  $deb" | sha256sum -c --quiet - || { rm -f "$deb"; die "Windscribe : fichier abîmé ou modifié : installation annulée."; }
+	apt-get install -y "$deb"
+	rm -f "$deb"
+	echo "Windscribe $ver installé."
+}
+
+case "$VPN:$REMOVE" in
+	mullvad:0)
+		add_repo mullvad https://repository.mullvad.net/deb/mullvad-keyring.asc \
+			A1198702FC3E0A09A9AE5B75D5A1D4F266DE8DDF \
+			"deb [signed-by=$KEYS/mullvad.asc arch=amd64] https://repository.mullvad.net/deb/stable stable main"
+		apt-get install -y mullvad-vpn
+		echo "Mullvad VPN installé : il est dans le menu des applications."
+		;;
+	nordvpn:0)
+		add_repo nordvpn https://repo.nordvpn.com/gpg/nordvpn_public.asc \
+			BC5480EFEC5C081CE5BCFBE26B219E535C964CA1 \
+			"deb [signed-by=$KEYS/nordvpn.asc arch=amd64] https://repo.nordvpn.com/deb/nordvpn/debian stable main"
+		apt-get install -y nordvpn nordvpn-gui
+		# le service n'accepte que les membres du groupe nordvpn
+		if [ -n "$USER_NAME" ] && [ "$USER_NAME" != root ]; then
+			usermod -aG nordvpn "$USER_NAME"
+			echo "NordVPN installé : déconnecte-toi puis reconnecte-toi une fois pour pouvoir l'utiliser."
+		else
+			echo "NordVPN installé."
+		fi
+		;;
+	windscribe:0)
+		windscribe
+		;;
+	mullvad:1)
+		apt-get remove -y mullvad-vpn
+		drop_repo mullvad
+		echo "Mullvad VPN désinstallé."
+		;;
+	nordvpn:1)
+		apt-get remove -y nordvpn-gui nordvpn
+		drop_repo nordvpn
+		echo "NordVPN désinstallé."
+		;;
+	windscribe:1)
+		apt-get remove -y windscribe
+		echo "Windscribe désinstallé."
+		;;
+	*)
+		echo "usage : install-vpn mullvad|nordvpn|windscribe [--remove]" >&2
+		exit 2
+		;;
+esac

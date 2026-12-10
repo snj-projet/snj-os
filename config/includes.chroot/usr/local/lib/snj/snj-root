@@ -60,6 +60,27 @@ case "${1:-}" in
 		if installed lagon; then
 			/usr/local/lib/snj/install-lagon || echo "Lagon : mise à jour impossible pour l'instant."
 		fi
+		# Windscribe non plus (Mullvad et NordVPN, eux, ont leur dépôt : mis à jour par apt ci-dessus)
+		if installed windscribe; then
+			/usr/local/lib/snj/install-vpn windscribe || echo "Windscribe : mise à jour impossible pour l'instant."
+		fi
+		;;
+	app|app-remove|vpn|vpn-remove)
+		# Applis qui ont besoin de root (SNJ Setup) : liste fermée de noms
+		#   VPN hors Flathub (Applis › VPN)            → install-vpn
+		#   logiciels de périphériques (Jeux › Périphériques) → install-periph
+		case "${2:-}" in
+			mullvad|nordvpn|windscribe) script=/usr/local/lib/snj/install-vpn ;;
+			piper|solaar|razer|corsair|input-remapper|openrgb) script=/usr/local/lib/snj/install-periph ;;
+			*) echo "Appli inconnue : ${2:-}" >&2; exit 2 ;;
+		esac
+		if [ "$1" = app ] || [ "$1" = vpn ]; then
+			"$script" "$2"
+			# le pilote Razer est compilé sur le PC : à autoriser par Secure Boot
+			if [ "$2" = razer ]; then mok_enroll; fi
+		else
+			"$script" "$2" --remove
+		fi
 		;;
 	lagon)
 		# Demandé par Lagon lui-même (bouton « Installer » de ses réglages) ou par SNJ Setup
@@ -95,7 +116,7 @@ case "${1:-}" in
 		/usr/local/lib/snj/install-cyber-tools
 		;;
 	*)
-		echo "usage : snj-root update|nvidia|amd|xone|mok|cyber|epic|lagon" >&2
+		echo "usage : snj-root update|nvidia|amd|xone|mok|cyber|epic|lagon|app <nom>|app-remove <nom>" >&2
 		exit 2
 		;;
 esac

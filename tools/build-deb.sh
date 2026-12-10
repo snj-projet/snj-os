@@ -55,7 +55,7 @@ Architecture: all
 Maintainer: snj-projet <snj-projet@users.noreply.github.com>
 Section: misc
 Priority: optional
-Depends: python3, python3-pyqt6, pkexec, flatpak, apt, systemd
+Depends: python3, python3-pyqt6, pkexec, flatpak, apt, systemd, curl, gpg
 Recommends: $RECOMMENDS
 Homepage: https://github.com/snj-projet/snj-os
 Description: SNJ OS - thème, SNJ Setup, réglages et mises à jour

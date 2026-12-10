@@ -64,6 +64,16 @@ class App:
     app_id: str
     name: str
     desc: str
+    # Pas sur Flathub : paquet Debian installé par « snj-root app <nom> » (app_id = "snj:<nom>"),
+    # depuis la source officielle (voir /usr/local/lib/snj/install-vpn et install-periph)
+    deb: str = ""
+    # Appli Flathub qui a besoin d'un réglage système en plus (règles udev…) : « snj-root app <setup> »
+    # après son installation, « snj-root app-remove <setup> » après sa désinstallation
+    setup: str = ""
+
+    @property
+    def root_name(self) -> str:
+        return self.setup or self.app_id.removeprefix("snj:")
 
 
 Section = tuple[str, list[App]]
@@ -77,6 +87,7 @@ APPS: list[Section] = [
         App("org.telegram.desktop", "Telegram", "Messagerie"),
         App("org.signal.Signal", "Signal", "Messagerie chiffrée"),
         App("com.viber.Viber", "Viber", "Appels et messages"),
+        App("info.mumble.Mumble", "Mumble", "Vocal de groupe très léger, faible latence"),
         App("im.riot.Riot", "Element", "Messagerie Matrix, chiffrée et décentralisée"),
         App("com.github.IsmaelMartinez.teams_for_linux", "Teams", "Microsoft Teams (école, boulot)"),
         App("us.zoom.Zoom", "Zoom", "Visioconférence"),
@@ -170,9 +181,15 @@ APPS: list[Section] = [
         App("com.bitwarden.desktop", "Bitwarden", "Gestionnaire de mots de passe"),
         App("me.proton.Pass", "Proton Pass", "Mots de passe de Proton"),
         App("org.keepassxc.KeePassXC", "KeePassXC", "Mots de passe, hors ligne"),
-        App("com.protonvpn.www", "Proton VPN", "VPN gratuit"),
         App("org.cryptomator.Cryptomator", "Cryptomator", "Chiffrer tes fichiers dans le cloud"),
         App("com.github.tchx84.Flatseal", "Flatseal", "Gérer les permissions des applis"),
+    ]),
+    ("VPN", [
+        App("com.protonvpn.www", "Proton VPN", "Gratuit sans limite de données, suisse"),
+        App("snj:mullvad", "Mullvad VPN", "Anonyme : ni email ni nom pour s'inscrire", deb="mullvad-vpn"),
+        App("snj:nordvpn", "NordVPN", "Le plus connu, serveurs dans plein de pays", deb="nordvpn"),
+        App("snj:windscribe", "Windscribe", "10 Go gratuits par mois", deb="windscribe"),
+        App("com.surfshark.Surfshark", "Surfshark", "Un seul compte pour tous tes appareils"),
     ]),
     ("Outils et système", [
         App("org.localsend.localsend_app", "LocalSend", "Envoyer des fichiers vers ton tél (type AirDrop)"),
@@ -242,9 +259,27 @@ GAMES: list[Section] = [
         App("com.vysp3r.ProtonPlus", "ProtonPlus", "Gérer les versions de Proton et Wine"),
         App("com.usebottles.bottles", "Bottles", "Lancer des programmes Windows (.exe)"),
         App("com.github.Matoking.protontricks", "Protontricks", "Réglages avancés des jeux Proton"),
+        App("com.dec05eba.gpu_screen_recorder", "GPU Screen Recorder",
+            "Clips de jeu comme Medal : une touche garde les 30 dernières secondes"),
         App("io.github.benjamimgois.goverlay", "GOverlay", "Régler l'affichage FPS (MangoHud)"),
         App("com.github.mtkennerly.ludusavi", "Ludusavi", "Sauvegarder les parties de tous tes jeux"),
         App("com.steamgriddb.steam-rom-manager", "Steam ROM Manager", "Ajouter tes émulateurs dans Steam"),
+    ]),
+    # G Hub, Synapse, iCUE, SteelSeries GG… n'existent pas sur Linux : voici ce qui les remplace
+    ("Périphériques (remplacent les hubs des marques)", [
+        App("snj:piper", "Piper", "Comme G Hub : DPI, boutons et LED des souris Logitech G, SteelSeries, Roccat…",
+            deb="piper"),
+        App("snj:solaar", "Solaar", "Logitech sans fil (Lightspeed, Unifying, Bolt) : batterie et réglages",
+            deb="solaar"),
+        App("snj:razer", "Razer (OpenRazer)", "Comme Synapse : DPI, éclairage et batterie (appli Polychromatic)",
+            deb="openrazer-daemon"),
+        App("snj:corsair", "Corsair (ckb-next)", "Comme iCUE : éclairage, macros et DPI des claviers et souris",
+            deb="ckb-next"),
+        App("org.openrgb.OpenRGB", "OpenRGB", "Tout le RGB au même endroit : SteelSeries, Corsair, Razer, carte mère, RAM…",
+            setup="openrgb"),
+        App("snj:input-remapper", "Input Remapper",
+            "Change les boutons de n'importe quelle souris, clavier ou manette (Attack Shark aussi)",
+            deb="input-remapper"),
     ]),
 ]
 
@@ -696,7 +731,8 @@ class AppCard(QFrame):
         self.icon = QLabel()
         self.icon.setFixedSize(ICON_SIZE, ICON_SIZE)
         self.icon.setPixmap(placeholder_icon(app.name))
-        icons().load(icon_url or ICON_URL.format(app.app_id), self.icon)
+        if icon_url or not app.deb:  # hors Flathub : pas d'icône là-bas, on garde l'initiale
+            icons().load(icon_url or ICON_URL.format(app.app_id), self.icon)
         self.check = QCheckBox()
         self.badge = label("● Installé", "badge")
         self.remove_btn = button("Désinstaller", "link")
@@ -1116,12 +1152,17 @@ class AppsPage(Page):
 
     def _install(self) -> None:
         apps = self._selected()
-        ids = [a.app_id for a in apps]
+        ids = [a.app_id for a in apps if not a.deb]
         names = ", ".join(a.name for a in apps)
-        self.window.start(f"Installation : {names}", [
-            ["flatpak", "remote-add", "--system", "--if-not-exists", "flathub", FLATHUB_URL],
-            ["flatpak", "install", "--system", "-y", "--noninteractive", "flathub", *ids],
-        ])
+        steps: list[list[str]] = []
+        if ids:
+            steps += [
+                ["flatpak", "remote-add", "--system", "--if-not-exists", "flathub", FLATHUB_URL],
+                ["flatpak", "install", "--system", "-y", "--noninteractive", "flathub", *ids],
+            ]
+        # hors Flathub (ou réglage système en plus) : en arrière-plan aussi, depuis la source officielle
+        steps += [["pkexec", ROOT_HELPER, "app", a.root_name] for a in apps if a.deb or a.setup]
+        self.window.start(f"Installation : {names}", steps)
 
     def _uninstall(self, app: App) -> None:
         if self.window.runner.busy():
@@ -1129,12 +1170,16 @@ class AppsPage(Page):
         if ask(self, "Désinstaller", f"Désinstaller <b>{app.name}</b> ?<br>Tes fichiers et réglages sont gardés "
                "si tu la réinstalles plus tard.", "Désinstaller", "Annuler") != 0:
             return
-        self.window.start(f"Désinstallation : {app.name}", [
-            ["flatpak", "uninstall", "--system", "-y", "--noninteractive", app.app_id],
-        ])
+        steps: list[list[str]] = []
+        if not app.deb:
+            steps.append(["flatpak", "uninstall", "--system", "-y", "--noninteractive", app.app_id])
+        if app.deb or app.setup:
+            steps.append(["pkexec", ROOT_HELPER, "app-remove", app.root_name])
+        self.window.start(f"Désinstallation : {app.name}", steps)
 
     def refresh(self) -> None:
-        self.installed = installed_flatpaks()
+        debs = {c.app.deb: c.app.app_id for c in self.cards if c.app.deb}
+        self.installed = installed_flatpaks() | {debs[p] for p in installed_debs(list(debs))}
         for card in self.cards:
             card.set_installed(card.app.app_id in self.installed)
         self._update_button()

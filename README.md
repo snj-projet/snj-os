@@ -47,6 +47,17 @@ Application graphique (menu → **SNJ Setup**), sans terminal, en 5 onglets :
 - **Compte** : photo de profil (recadrée en carré, visible dans le menu et à l'écran de connexion), lien vers les réglages du compte.
 - **Mises à jour** : système, applis et Lagon en un clic. Chaque appli Flathub est mise à jour seule, avec un point de retour (sa version d'avant) et une vérification après ; en cas de problème elle est remise comme avant et SNJ Setup propose « Réessayer » ou « Annuler et attendre la suivante » (script `usr/local/lib/snj/snj-app-update`). Lagon aussi est vérifié et remis comme avant si besoin.
 - **Applis** : chaque appli a son icône (Flathub, gardée en cache) et, une fois installée, un bouton « Désinstaller ».
+- **VPN** : Proton VPN et Surfshark viennent de Flathub. Mullvad, NordVPN et Windscribe n'y sont pas : SNJ Setup lance en arrière-plan `snj-root app <nom>`, qui appelle `usr/local/lib/snj/install-vpn`. Pour Mullvad et NordVPN, le script ajoute le dépôt officiel après avoir vérifié l'empreinte de sa clé. Pour Windscribe, il télécharge le `.deb` de la dernière version GitHub et vérifie son sha256 ; la mise à jour système le tient à jour. La suppression se fait avec `app-remove`, qui retire aussi le dépôt.
+- **Périphériques** (page Jeux) : G Hub, Synapse, iCUE et SteelSeries GG n'existent pas sur Linux. Voici ce qui les remplace :
+  - Piper : souris Logitech G et SteelSeries ;
+  - Solaar : Logitech sans fil ;
+  - OpenRazer + Polychromatic : Razer ;
+  - ckb-next : Corsair ;
+  - OpenRGB : le RGB de toutes les marques ;
+  - Input Remapper : boutons de n'importe quel périphérique.
+  
+  Chacun a besoin d'un réglage système (pilote, service, règles udev ou groupe). SNJ Setup le fait en arrière-plan avec `usr/local/lib/snj/install-periph`. Le pilote Razer est compilé sur le PC : il passe par la même autorisation Secure Boot (MOK) que NVIDIA.
+- **Clips de jeu** : GPU Screen Recorder (Flathub), dans « Outils de jeu », est l'équivalent de Medal, qui n'existe pas sous Linux.
 - **Accueil** : au premier démarrage du système installé, SNJ Setup s'ouvre avec un mot de bienvenue (une seule fois).
 
 Les mises à jour ne sont jamais forcées : une icône apparaît en bas à droite (zone de notification) quand il y en a (`snj-update-notifier`, vérifie 3 min après l'ouverture de session puis toutes les 4 h), un clic ouvre SNJ Setup › Mises à jour. La liste des paquets est rafraîchie chaque jour (`etc/apt/apt.conf.d/20snj-periodic`), rien n'est installé tout seul ; la notification de Discover est coupée pour ne pas faire doublon.
