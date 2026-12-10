@@ -1,0 +1,73 @@
+#!/bin/sh
+# Génère le menu « Tools » : une entrée par outil réellement installé,
+# rangée dans un sous-dossier par catégorie (voir /usr/share/snj/tools-menu.list).
+# Appelé par : hook 0600 (construction de l'ISO) et install-cyber-tools (SNJ Setup › Cyber),
+# pour que les outils installés plus tard apparaissent aussi dans le menu.
+set -e
+
+LIST=/usr/share/snj/tools-menu.list
+APPS=/usr/share/applications/snj-tools
+mkdir -p "$APPS"
+rm -f "$APPS"/*.desktop
+
+# Icône d'une appli graphique : reprise de son raccourci existant si possible
+icon_for() {
+	f=$(grep -l "^Exec=.*\b$1\b" /usr/share/applications/*.desktop 2>/dev/null | head -n 1)
+	[ -n "$f" ] && sed -n 's/^Icon=//p' "$f" | head -n 1
+}
+
+grep -v '^\s*#' "$LIST" | grep -v '^\s*$' | while IFS='|' read -r cat check label action; do
+	case "$check" in
+		/*) [ -e "$check" ] || continue ;;
+		*) command -v "$check" >/dev/null 2>&1 || continue ;;
+	esac
+	mode=${action%%:*}
+	cmd=${action#*:}
+	name=$(basename "$check")
+	if [ "$mode" = gui ]; then
+		exec_line="$cmd"
+		icon=$(icon_for "$name" || true)
+		[ -n "$icon" ] || icon=applications-system
+	else
+		exec_line="konsole -e /usr/local/bin/snj-tool $name $cmd"
+		icon=utilities-terminal
+	fi
+	cat > "$APPS/$cat-$name.desktop" <<-EOF
+	[Desktop Entry]
+	Type=Application
+	Name=$label
+	Exec=$exec_line
+	Icon=$icon
+	Terminal=false
+	Categories=X-SNJ-$cat;
+	EOF
+	echo "SNJ-MENU $cat/$name"
+done
+
+echo "Menu Tools : $(ls "$APPS" | wc -l) entrées"
+
+# Noms et icônes des dossiers du menu
+DIRS=/usr/share/desktop-directories
+mkdir -p "$DIRS"
+while IFS='|' read -r id label icon; do
+	cat > "$DIRS/$id.directory" <<-EOF
+	[Desktop Entry]
+	Type=Directory
+	Name=$label
+	Icon=$icon
+	EOF
+done <<-EOF
+	snj-tools|Tools|/usr/share/snj/logo.svg
+	snj-tools-recon|Reconnaissance|edit-find
+	snj-tools-sniff|Réseau & trafic|network-wired
+	snj-tools-web|Web|internet-web-browser
+	snj-tools-passwords|Mots de passe|dialog-password
+	snj-tools-wifi|Wi-Fi|network-wireless
+	snj-tools-exploit|Exploitation & AD|security-low
+	snj-tools-reverse|Reverse & forensic|system-search
+	snj-tools-anon|Anonymat & tunnels|security-high
+EOF
+
+# Plasma lit le menu avec le préfixe « plasma- » : on fusionne aussi dans ce dossier
+mkdir -p /etc/xdg/menus/plasma-applications-merged
+cp /etc/xdg/menus/applications-merged/snj-tools.menu /etc/xdg/menus/plasma-applications-merged/

@@ -22,6 +22,11 @@ recon|amass|Amass|term:amass -h
 recon|subfinder|Subfinder|term:subfinder -h
 recon|recon-ng|Recon-ng|term:recon-ng -h
 recon|sherlock|Sherlock (OSINT)|term:sherlock --help
+recon|dnsrecon|DNSrecon|term:dnsrecon -h
+recon|dnsenum|DNSenum|term:dnsenum --help
+recon|httpx-toolkit|httpx|term:httpx-toolkit -h
+recon|smbmap|SMBmap|term:smbmap -h
+recon|ldapsearch|LDAPsearch|term:ldapsearch --help
 
 # --- Réseau & trafic
 sniff|wireshark|Wireshark|gui:wireshark
@@ -43,6 +48,13 @@ web|dirb|Dirb|term:dirb
 web|whatweb|WhatWeb|term:whatweb -h
 web|wfuzz|Wfuzz|term:wfuzz -h
 web|nuclei|Nuclei|term:nuclei -h
+web|dirsearch|Dirsearch|term:dirsearch -h
+web|commix|Commix|term:commix -h
+web|arjun|Arjun|term:arjun -h
+web|mitmproxy|mitmproxy|term:mitmproxy --help
+web|sslscan|SSLscan|term:sslscan --help
+web|testssl|testssl.sh|term:testssl --help
+web|cyberchef|CyberChef|gui:cyberchef
 
 # --- Mots de passe
 passwords|john|John the Ripper|term:john
@@ -65,6 +77,8 @@ wifi|mdk4|MDK4|term:mdk4 --help
 wifi|hcxdumptool|HCXdumptool|term:hcxdumptool -h
 wifi|hcxpcapngtool|HCXpcapngtool|term:hcxpcapngtool -h
 wifi|macchanger|Macchanger|term:macchanger -h
+wifi|wifite|Wifite|term:wifite -h
+wifi|kismet|Kismet|term:kismet --help
 
 # --- Exploitation & Active Directory
 exploit|searchsploit|SearchSploit (Exploit-DB)|term:searchsploit -h
@@ -72,6 +86,15 @@ exploit|msfconsole|Metasploit|term:msfconsole -h
 exploit|impacket-secretsdump|Impacket|term:ls /usr/bin/impacket-*
 exploit|netexec|NetExec|term:netexec -h
 exploit|evil-winrm|Evil-WinRM|term:evil-winrm -h
+exploit|bloodhound-ce-python|BloodHound.py (collecteur)|term:bloodhound-ce-python -h
+exploit|certipy-ad|Certipy (AD CS)|term:certipy-ad -h
+exploit|setoolkit|Social-Engineer Toolkit|term:sudo setoolkit
+exploit|chisel|Chisel (pivot)|term:chisel --help
+exploit|ligolo-proxy|Ligolo-ng (pivot)|term:ligolo-proxy -h
+exploit|peass|PEASS (linPEAS / winPEAS)|term:peass
+exploit|xfreerdp3|FreeRDP (RDP)|term:xfreerdp3 --help
+exploit|remmina|Remmina (bureau à distance)|gui:remmina
+exploit|rlwrap|rlwrap (shells)|term:rlwrap --help
 exploit|distrobox|Boîte Kali complète (Metasploit, NetExec…)|gui:konsole -e /usr/local/bin/snj-kali
 
 # --- Reverse & forensic
@@ -87,6 +110,14 @@ reverse|foremost|Foremost|term:foremost -h
 reverse|fls|Sleuth Kit|term:fls -V
 reverse|exiftool|ExifTool|term:exiftool -ver
 reverse|steghide|Steghide|term:steghide --help
+reverse|stegseek|Stegseek|term:stegseek --help
+reverse|apktool|Apktool (Android)|term:apktool --help
+reverse|jadx-gui|JADX (Android)|gui:jadx-gui
+reverse|checksec|Checksec|term:checksec --help
+reverse|ropper|Ropper|term:ropper --help
+reverse|yara|YARA|term:yara --help
+reverse|upx-ucl|UPX|term:upx-ucl --help
+reverse|testdisk|TestDisk / PhotoRec|term:testdisk /help
 
 # --- Anonymat & tunnels
 anon|tor|Tor|term:tor --help
@@ -95,7 +126,9 @@ anon|socat|Socat|term:socat -h
 anon|nc|Netcat|term:nc -h
 anon|openvpn|OpenVPN|term:openvpn --help
 anon|wg|WireGuard|term:wg --help
+anon|sshuttle|sshuttle (VPN par SSH)|term:sshuttle --help
 
 # --- Racine du dossier Tools
 root|snj-setup|Installer plus d'outils (SNJ Setup)|gui:/usr/local/bin/snj-setup
 root|konsole|Terminal root|gui:konsole -e sudo -i
+root|lynis|Lynis (audit de ce PC)|term:sudo lynis audit system

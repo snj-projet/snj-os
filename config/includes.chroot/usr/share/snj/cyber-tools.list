@@ -20,6 +20,11 @@ subfinder
 theharvester
 recon-ng
 sherlock
+dnsrecon
+dnsenum
+httpx-toolkit
+smbmap
+ldap-utils
 
 # --- Analyse de trafic / MITM
 wireshark
@@ -43,6 +48,13 @@ wpscan
 nuclei
 zaproxy
 burpsuite
+dirsearch
+commix
+arjun
+mitmproxy
+sslscan
+testssl.sh
+cyberchef
 
 # --- Mots de passe
 john
@@ -64,6 +76,8 @@ mdk4
 hcxtools
 hcxdumptool
 macchanger
+wifite
+kismet
 
 # --- Exploitation / Active Directory
 metasploit-framework
@@ -72,6 +86,17 @@ python3-impacket
 netexec
 evil-winrm
 bloodhound
+bloodhound-ce-python
+certipy-ad
+set
+freerdp3-x11
+remmina
+rlwrap
+
+# --- Pivot / post-exploitation
+chisel
+ligolo-ng
+peass
 
 # --- Reverse / forensic
 gdb
@@ -86,6 +111,14 @@ sleuthkit
 libimage-exiftool-perl
 steghide
 python3-pwntools
+apktool
+jadx
+checksec
+ropper
+yara
+upx-ucl
+stegseek
+testdisk
 
 # --- Anonymat / tunnels
 tor
@@ -94,3 +127,8 @@ socat
 netcat-openbsd
 openvpn
 wireguard-tools
+sshuttle
+
+# --- Utilitaires / audit
+jq
+lynis
