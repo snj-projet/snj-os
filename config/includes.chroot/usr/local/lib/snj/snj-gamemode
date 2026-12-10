@@ -1,0 +1,20 @@
+#!/bin/sh
+# Mode jeu : lancé par GameMode (/etc/gamemode.ini) au début et à la fin d'un jeu.
+#   start  passe en « Performances optimales » (si le PC le propose) et retient le mode d'avant
+#   end    remet le mode d'avant
+STATE="${XDG_RUNTIME_DIR:-/tmp}/snj-gamemode-profile"
+command -v powerprofilesctl >/dev/null || exit 0
+
+case "${1:-}" in
+	start)
+		[ -f "$STATE" ] || powerprofilesctl get > "$STATE" 2>/dev/null || true
+		powerprofilesctl set performance 2>/dev/null || true
+		;;
+	end)
+		if [ -s "$STATE" ]; then
+			powerprofilesctl set "$(cat "$STATE")" 2>/dev/null || true
+			rm -f "$STATE"
+		fi
+		;;
+esac
+exit 0

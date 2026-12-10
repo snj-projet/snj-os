@@ -1,0 +1,44 @@
+#!/bin/bash
+# Applis qui n'existent qu'en paquet Debian (pas sur Flathub, ou qui doivent toucher au système).
+# Installées telles quelles, sans rien activer : chacun les règle à sa manière.
+#   firewall    Pare-feu de KDE (plasma-firewall + ufw) : dans Paramètres › Pare-feu
+#   gufw        Gufw : interface simple pour ufw
+#   opensnitch  OpenSnitch : demande pour chaque appli qui veut aller sur internet
+# Usage : install-deb-app <nom> [--remove]
+# Appelé par : snj-root app / app-remove (SNJ Setup › Applis › Sécurité et vie privée)
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+NAME="${1:-}"
+REMOVE=0
+[ "${2:-}" = "--remove" ] && REMOVE=1
+
+case "$NAME" in
+	firewall)   pkgs=(plasma-firewall ufw) ;;
+	gufw)       pkgs=(gufw ufw) ;;
+	opensnitch) pkgs=(opensnitch python3-opensnitch-ui) ;;
+	*)
+		echo "usage : install-deb-app firewall|gufw|opensnitch [--remove]" >&2
+		exit 2
+		;;
+esac
+
+if [ "$REMOVE" = 1 ]; then
+	# ufw est partagé par les deux pare-feu : on le garde si l'autre est encore là
+	keep=""
+	case "$NAME" in
+		firewall) dpkg-query -W -f='${db:Status-Abbrev}' gufw 2>/dev/null | grep -q '^ii' && keep=ufw ;;
+		gufw) dpkg-query -W -f='${db:Status-Abbrev}' plasma-firewall 2>/dev/null | grep -q '^ii' && keep=ufw ;;
+	esac
+	rm_pkgs=()
+	for p in "${pkgs[@]}"; do [ "$p" = "$keep" ] || rm_pkgs+=("$p"); done
+	apt-get remove -y "${rm_pkgs[@]}"
+	echo "Désinstallé."
+else
+	apt-get update
+	apt-get install -y "${pkgs[@]}"
+	case "$NAME" in
+		opensnitch) echo "OpenSnitch installé : ouvre-le depuis le menu pour régler ce que chaque appli a le droit de faire." ;;
+		*) echo "Installé. Le pare-feu n'est pas activé d'office : active-le et règle-le comme tu veux." ;;
+	esac
+fi

@@ -183,6 +183,12 @@ APPS: list[Section] = [
         App("org.keepassxc.KeePassXC", "KeePassXC", "Mots de passe, hors ligne"),
         App("org.cryptomator.Cryptomator", "Cryptomator", "Chiffrer tes fichiers dans le cloud"),
         App("com.github.tchx84.Flatseal", "Flatseal", "Gérer les permissions des applis"),
+        # Pare-feu : installés sans être activés, chacun le règle à sa manière
+        App("snj:firewall", "Pare-feu KDE", "Pare-feu (ufw) dans Paramètres › Pare-feu, à activer et régler toi-même",
+            deb="plasma-firewall"),
+        App("snj:gufw", "Gufw", "Pare-feu en une fenêtre : un interrupteur et des règles simples", deb="gufw"),
+        App("snj:opensnitch", "OpenSnitch", "Te demande quand une appli veut aller sur internet (type Little Snitch)",
+            deb="opensnitch"),
     ]),
     ("VPN", [
         App("com.protonvpn.www", "Proton VPN", "Gratuit sans limite de données, suisse"),
@@ -1265,6 +1271,44 @@ def mok_state() -> str:
     return "todo"
 
 
+def recent_kernel_state() -> str:
+    """Noyau de trixie-backports : "no" (noyau Debian 13), "reboot" (installé, pas encore utilisé), "on"."""
+    if "bpo" not in run_quiet(["dpkg-query", "-W", "-f=${Version}", "linux-image-amd64"]):
+        return "no"
+    return "on" if "bpo" in os.uname().release else "reboot"
+
+
+# Réduction du bruit du micro : module « echo-cancel » de PipeWire (WebRTC), qui crée un micro
+# « Micro sans bruit (SNJ) » nettoyé (bruit de fond, écho des haut-parleurs). Réglage de l'utilisateur.
+NOISE_CONF = Path.home() / ".config/pipewire/pipewire.conf.d/snj-micro-sans-bruit.conf"
+NOISE_SOURCE = "snj_micro_sans_bruit"
+NOISE_TEXT = f"""# SNJ OS : micro sans bruit (SNJ Setup › Pilotes › Micro). Supprimer ce fichier pour l'enlever.
+context.modules = [
+  {{ name = libpipewire-module-echo-cancel
+    args = {{
+      library.name = aec/libspa-aec-webrtc
+      monitor.mode = true
+      aec.args = {{
+        webrtc.noise_suppression = true
+        webrtc.high_pass_filter = true
+        webrtc.gain_control = true
+        webrtc.voice_detection = true
+        webrtc.extended_filter = false
+        webrtc.delay_agnostic = true
+      }}
+      capture.props = {{ node.name = "snj_micro_capture" node.passive = true }}
+      source.props = {{ node.name = "{NOISE_SOURCE}" node.description = "Micro sans bruit (SNJ)" }}
+    }}
+  }}
+]
+"""
+
+
+def restart_audio() -> None:
+    subprocess.run(["systemctl", "--user", "restart", "pipewire.service", "pipewire-pulse.service",
+                    "wireplumber.service"], capture_output=True, check=False, timeout=30)
+
+
 def card_box(title: QLabel, text: QLabel, buttons: list[QPushButton]) -> QFrame:
     box = QFrame()
     box.setObjectName("card")
@@ -1285,7 +1329,8 @@ class DriversPage(Page):
     """Carte graphique (NVIDIA : pilote + Paramètres NVIDIA ; AMD : CoreCtrl), Secure Boot, manettes."""
 
     def __init__(self, window: "MainWindow") -> None:
-        super().__init__("Pilotes", "Carte graphique, Secure Boot et manettes : ce qu'il faut pour tes jeux.")
+        super().__init__("Pilotes", "Carte graphique, noyau, Secure Boot, micro et manettes : ce qu'il faut pour "
+                         "tes jeux.")
         self.window = window
         self.vendor = ""
         host = QWidget()
@@ -1301,6 +1346,13 @@ class DriversPage(Page):
         self.gpu_open = button("Ouvrir", "secondary")
         self.gpu_open.clicked.connect(self._gpu_open)
         col.addWidget(card_box(self.gpu_title, self.gpu_text, [self.gpu_btn, self.gpu_open]))
+
+        col.addWidget(label("NOYAU ET PILOTES RÉCENTS", "section"))
+        self.kernel_title = label("Matériel récent", "cardTitle")
+        self.kernel_text = label("", "cardDesc", wrap=True)
+        self.kernel_btn = button("Installer le noyau récent", "secondary")
+        self.kernel_btn.clicked.connect(self._backports)
+        col.addWidget(card_box(self.kernel_title, self.kernel_text, [self.kernel_btn]))
 
         self.sb_section = label("SECURE BOOT", "section")
         col.addWidget(self.sb_section)
@@ -1324,6 +1376,13 @@ class DriversPage(Page):
             self.power_btns[key] = b
         self.power_box = card_box(self.power_title, self.power_text, list(self.power_btns.values()))
         col.addWidget(self.power_box)
+
+        col.addWidget(label("MICRO", "section"))
+        self.mic_title = label("Réduction du bruit du micro", "cardTitle")
+        self.mic_text = label("", "cardDesc", wrap=True)
+        self.mic_btn = button("Activer")
+        self.mic_btn.clicked.connect(self._toggle_noise)
+        col.addWidget(card_box(self.mic_title, self.mic_text, [self.mic_btn]))
 
         col.addWidget(label("MANETTES", "section"))
         self.pad_title = label("Manettes", "cardTitle")
@@ -1360,6 +1419,43 @@ class DriversPage(Page):
             detail + missing + " Sur un portable : Performances optimales sur secteur, Équilibré sur "
             "batterie, Économie quand elle est faible (automatique, comme Windows). Pendant un jeu, "
             "GameMode passe tout seul en Performances optimales.")
+
+    def _backports(self) -> None:
+        if ask(self, "Noyau et pilotes récents",
+               "Installe le <b>noyau Linux</b>, les <b>pilotes graphiques</b> (Mesa) et les <b>firmwares</b> "
+               "les plus récents publiés par Debian (dépôt officiel « backports »).<br><br>"
+               "Utile pour le matériel sorti après Debian 13 : cartes graphiques récentes (RTX 50, "
+               "Radeon RX 9000…), Wi-Fi, cartes mères. Sur un PC qui marche déjà bien, ce n'est pas nécessaire."
+               "<br><br>Ils suivront ensuite les nouvelles versions à chaque mise à jour. L'ancien noyau reste "
+               "installé : en cas de souci, choisis-le au démarrage (menu › Options avancées).",
+               "Installer", "Annuler") == 0:
+            self.window.start("Noyau et pilotes récents", [["pkexec", ROOT_HELPER, "backports"]])
+
+    def _toggle_noise(self) -> None:
+        if NOISE_CONF.exists():
+            NOISE_CONF.unlink()
+            restart_audio()
+        else:
+            NOISE_CONF.parent.mkdir(parents=True, exist_ok=True)
+            NOISE_CONF.write_text(NOISE_TEXT)
+            restart_audio()
+            # le nouveau micro apparaît une fois le son relancé : il devient le micro par défaut
+            QTimer.singleShot(3000, lambda: subprocess.run(
+                ["pactl", "set-default-source", NOISE_SOURCE], capture_output=True, check=False))
+        QTimer.singleShot(3500, self._refresh_noise)
+
+    def _refresh_noise(self) -> None:
+        on = NOISE_CONF.exists()
+        self.mic_btn.setText("Désactiver" if on else "Activer")
+        self.mic_btn.setObjectName("secondary" if on else "primary")
+        self.mic_btn.style().unpolish(self.mic_btn)
+        self.mic_btn.style().polish(self.mic_btn)
+        self.mic_text.setText(
+            ("✓ Activée : choisis « Micro sans bruit (SNJ) » dans Discord, OBS ou ton jeu (c'est déjà le micro "
+             "par défaut). " if on else
+             "Enlève le bruit de fond (clavier, ventilateur, rue) et l'écho de tes haut-parleurs, pour Discord, "
+             "les jeux et les appels. Ça crée un micro « Micro sans bruit (SNJ) ». ")
+            + "Le son se coupe une seconde au moment du changement.")
 
     def _gpu_install(self) -> None:
         if self.vendor == "nvidia":
@@ -1410,6 +1506,15 @@ class DriversPage(Page):
             self.gpu_open.hide()
 
         self._refresh_power()
+        self._refresh_noise()
+        kernel = recent_kernel_state()
+        self.kernel_btn.setVisible(kernel == "no")
+        self.kernel_text.setText({
+            "no": f"Noyau {os.uname().release.split('-')[0]} (celui de Debian 13). Si ta carte graphique, ton Wi-Fi "
+                  "ou ta carte mère sont très récents et marchent mal, installe le noyau et les pilotes récents.",
+            "reboot": "✓ Noyau et pilotes récents installés : redémarre le PC pour les utiliser.",
+            "on": f"✓ Noyau récent utilisé ({os.uname().release.split('-')[0]}), mis à jour avec le système.",
+        }[kernel])
         state = mok_state()
         self.sb_section.setVisible(state != "off")
         self.sb_box.setVisible(state != "off")
@@ -1434,7 +1539,7 @@ class DriversPage(Page):
         self.pad_btn.setVisible(not xone)
 
     def set_busy(self, busy: bool) -> None:
-        for b in (self.gpu_btn, self.sb_btn, self.pad_btn):
+        for b in (self.gpu_btn, self.sb_btn, self.pad_btn, self.kernel_btn):
             b.setEnabled(not busy)
 
 
@@ -1504,12 +1609,19 @@ class UpdatesPage(Page):
         self.window = window
         self.update_btn = button("Tout mettre à jour")
         self.update_btn.clicked.connect(self._update)
+        self.restore_btn = button("Points de restauration", "secondary")
+        self.restore_btn.clicked.connect(lambda: QProcess.startDetached("timeshift-launcher", []))
         line = QHBoxLayout()
         line.addWidget(self.update_btn)
+        line.addWidget(self.restore_btn)
         line.addStretch()
         self.body.addLayout(line)
         self.summary = label("", "subtitle", wrap=True)
         self.body.addWidget(self.summary)
+        self.body.addWidget(label(
+            "Avant chaque mise à jour du système, un point de restauration est créé (les 3 derniers sont "
+            "gardés ; tes fichiers personnels n'en font pas partie). Si une mise à jour casse quelque chose : "
+            "Points de restauration › choisis celui d'avant › Restaurer.", "cardDesc", wrap=True))
         self.body.addStretch()
 
     def _update(self) -> None:
@@ -1552,6 +1664,7 @@ class UpdatesPage(Page):
 
     def set_busy(self, busy: bool) -> None:
         self.update_btn.setEnabled(not busy)
+        self.restore_btn.setEnabled(not busy and shutil.which("timeshift-launcher") is not None)
 
 
 # --------------------------------------------------------------------------- fenêtre

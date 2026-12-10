@@ -47,6 +47,8 @@ installed() {
 
 case "${1:-}" in
 	update)
+		# Point de restauration d'abord (Timeshift) : si la mise à jour casse quelque chose, on revient avant
+		/usr/local/lib/snj/snj-snapshot || echo "Point de restauration impossible : la mise à jour continue sans."
 		apt-get update
 		# Réglage modifié par l'utilisateur : on garde le sien, sans poser de question
 		apt-get full-upgrade -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold
@@ -72,6 +74,7 @@ case "${1:-}" in
 		case "${2:-}" in
 			mullvad|nordvpn|windscribe) script=/usr/local/lib/snj/install-vpn ;;
 			piper|solaar|razer|corsair|input-remapper|openrgb) script=/usr/local/lib/snj/install-periph ;;
+			firewall|gufw|opensnitch) script=/usr/local/lib/snj/install-deb-app ;;
 			*) echo "Appli inconnue : ${2:-}" >&2; exit 2 ;;
 		esac
 		if [ "$1" = app ] || [ "$1" = vpn ]; then
@@ -111,12 +114,18 @@ case "${1:-}" in
 	mok)
 		mok_enroll
 		;;
+	backports)
+		# Noyau, Mesa et firmwares récents (matériel sorti après Debian 13), depuis trixie-backports
+		/usr/local/lib/snj/install-backports
+		# les pilotes DKMS recompilés pour le nouveau noyau : à signer pour Secure Boot
+		mok_enroll
+		;;
 	cyber)
 		apt-get update
 		/usr/local/lib/snj/install-cyber-tools
 		;;
 	*)
-		echo "usage : snj-root update|nvidia|amd|xone|mok|cyber|epic|lagon|app <nom>|app-remove <nom>" >&2
+		echo "usage : snj-root update|nvidia|amd|xone|mok|backports|cyber|epic|lagon|app <nom>|app-remove <nom>" >&2
 		exit 2
 		;;
 esac

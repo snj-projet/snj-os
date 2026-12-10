@@ -1,0 +1,79 @@
+#!/bin/bash
+# Points de restauration du système (Timeshift, mode rsync, sur le disque du système).
+#   snj-snapshot before-update   crée un point « SNJ : avant la mise à jour » et garde les 3 derniers
+# Les dossiers personnels (/home, /root) et les applis Flathub (déjà remises comme avant une par une)
+# ne sont pas dedans : on revient en arrière sur le système seulement, sans toucher à tes fichiers.
+# Pour revenir en arrière : SNJ Setup › Mises à jour › Points de restauration (Timeshift).
+# Appelé par : snj-root update
+set -euo pipefail
+
+CONF=/etc/timeshift/timeshift.json
+KEEP=3
+TAG="SNJ : avant la mise à jour"
+
+grep -qw 'boot=live' /proc/cmdline && { echo "Session live : pas de point de restauration."; exit 0; }
+command -v timeshift >/dev/null || { echo "Timeshift absent : pas de point de restauration."; exit 0; }
+
+# Première fois : réglage simple, sur la partition du système, sans sauvegarde programmée
+if [ ! -s "$CONF" ]; then
+	uuid=$(findmnt -no UUID /)
+	[ -n "$uuid" ] || { echo "Partition du système introuvable : pas de point de restauration."; exit 1; }
+	mkdir -p /etc/timeshift
+	cat > "$CONF" <<-EOF
+	{
+	  "backup_device_uuid" : "$uuid",
+	  "parent_device_uuid" : "",
+	  "do_first_run" : "false",
+	  "btrfs_mode" : "false",
+	  "include_btrfs_home_for_backup" : "false",
+	  "include_btrfs_home_for_restore" : "false",
+	  "stop_cron_emails" : "true",
+	  "schedule_monthly" : "false",
+	  "schedule_weekly" : "false",
+	  "schedule_daily" : "false",
+	  "schedule_hourly" : "false",
+	  "schedule_boot" : "false",
+	  "count_monthly" : "2",
+	  "count_weekly" : "3",
+	  "count_daily" : "5",
+	  "count_hourly" : "6",
+	  "count_boot" : "5",
+	  "date_format" : "%Y-%m-%d %H:%M:%S",
+	  "exclude" : [
+	    "/home/**",
+	    "/root/**",
+	    "/var/lib/flatpak/**",
+	    "/var/cache/**",
+	    "/var/tmp/**",
+	    "/swapfile"
+	  ],
+	  "exclude-apps" : []
+	}
+	EOF
+fi
+
+# Place libre : le premier point copie le système (les suivants ne copient que les différences)
+SNAPS=/timeshift/snapshots
+used_kb=$(df --output=used -k / | tail -n 1)
+free_kb=$(df --output=avail -k / | tail -n 1)
+need_kb=$((5 * 1024 * 1024))
+if ! ls -d "$SNAPS"/*/ >/dev/null 2>&1; then
+	need_kb=$((used_kb + need_kb))
+fi
+if [ "$free_kb" -lt "$need_kb" ]; then
+	echo "Pas assez de place sur le disque pour un point de restauration : la mise à jour continue sans."
+	exit 0
+fi
+
+echo "Point de restauration avant la mise à jour (la première fois, ça prend quelques minutes)…"
+timeshift --create --scripted --tags O --comments "$TAG" >/dev/null
+echo "Point de restauration créé."
+
+# On ne garde que les $KEEP derniers points créés par SNJ OS (ceux faits à la main ne sont pas touchés)
+mapfile -t ours < <(for d in "$SNAPS"/*/; do
+	[ -f "$d/info.json" ] && grep -q "\"comments\" *: *\"$TAG\"" "$d/info.json" && basename "$d"
+done | sort)
+extra=$((${#ours[@]} - KEEP))
+for ((i = 0; i < extra; i++)); do
+	timeshift --delete --scripted --snapshot "${ours[$i]}" >/dev/null || true
+done

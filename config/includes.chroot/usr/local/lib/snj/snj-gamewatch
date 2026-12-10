@@ -1,0 +1,19 @@
+#!/bin/sh
+# Mode jeu pour Steam : Steam ne prévient pas GameMode tout seul (il faudrait « gamemoderun %command% »
+# dans chaque jeu). Ce petit veilleur le fait pour tous : il repère les jeux lancés par Steam
+# (processus « reaper SteamLaunch ») et les déclare à GameMode, qui passe en mode jeu
+# (voir /etc/gamemode.ini) puis revient tout seul à la normale quand le jeu se ferme.
+# Coût : une vérification toutes les 10 s, rien d'autre. Lutris et Heroic préviennent GameMode eux-mêmes.
+# Lancé par : /etc/xdg/autostart/snj-gamewatch.desktop
+command -v busctl >/dev/null || exit 0
+seen=" "
+while sleep 10; do
+	now=" "
+	for pid in $(pgrep -f 'reaper SteamLaunch AppId=' 2>/dev/null); do
+		now="$now$pid "
+		case "$seen" in *" $pid "*) continue ;; esac
+		busctl --user call com.feralinteractive.GameMode /com/feralinteractive/GameMode \
+			com.feralinteractive.GameMode RegisterGame i "$pid" >/dev/null 2>&1 || true
+	done
+	seen="$now"
+done

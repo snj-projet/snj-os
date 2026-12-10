@@ -1,0 +1,41 @@
+#!/bin/sh
+# Garde le système léger : coupe au démarrage les services qui tournent pour rien.
+# Ils restent installés : chacun peut les relancer (sudo systemctl enable --now <service>).
+#   smbd nmbd winbind samba-ad-dc   serveur Samba (partage Windows), amené par les outils cyber
+#   tor                             Tor : à lancer quand on s'en sert (sudo systemctl start tor)
+#   openvpn                         OpenVPN : les VPN passent par NetworkManager ou leur appli
+#   netavark-*                      réseau de Podman : démarre tout seul quand un conteneur en a besoin
+#   smartmontools                   surveillance des disques en continu
+#   cups cups-browsed               impression : CUPS démarre à la première impression (cups.socket)
+# Usage : snj-quiet-services                 coupe tout ceux de la liste
+#         snj-quiet-services --enabled       affiche ceux de la liste qui sont activés
+#         snj-quiet-services --except "a b"  coupe tout sauf ceux-là (déjà activés avant, donc voulus)
+# Appelé par : hook 0900 (ISO), migration 0003 (PC déjà installés), install-cyber-tools
+UNITS="smbd.service nmbd.service winbind.service samba-ad-dc.service tor.service openvpn.service
+netavark-firewalld-reload.service netavark-dhcp-proxy.service smartmontools.service
+cups.service cups-browsed.service"
+
+enabled() {
+	for u in $UNITS; do
+		[ "$(systemctl is-enabled "$u" 2>/dev/null)" = enabled ] && echo "$u"
+	done
+	return 0
+}
+
+case "${1:-}" in
+	--enabled) enabled; exit 0 ;;
+	--except) keep=" $(echo ${2:-}) " ;;  # retours à la ligne → espaces
+	*) keep=" " ;;
+esac
+
+for u in $(enabled); do
+	case "$keep" in *" $u "*) continue ;; esac
+	systemctl disable "$u" >/dev/null 2>&1 || true
+	# système démarré (pas pendant la construction de l'ISO) : on l'arrête tout de suite
+	[ -d /run/systemd/system ] && systemctl stop "$u" >/dev/null 2>&1
+	echo "Coupé au démarrage : $u"
+done
+
+# Impression : à la demande
+systemctl enable cups.socket cups.path >/dev/null 2>&1 || true
+exit 0

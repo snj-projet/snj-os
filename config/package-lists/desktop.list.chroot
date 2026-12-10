@@ -29,6 +29,8 @@ gwenview
 kde-spectacle
 kcalc
 partitionmanager
+# Points de restauration du système (créés avant chaque mise à jour : snj-snapshot)
+timeshift
 kio-extras
 ffmpegthumbs
 kdegraphics-thumbnailers

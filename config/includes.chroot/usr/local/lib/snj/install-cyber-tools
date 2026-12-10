@@ -9,6 +9,8 @@ export DEBIAN_FRONTEND=noninteractive
 LIST=/usr/share/snj/cyber-tools.list
 LOG=/var/log/snj-cyber-tools.log
 : > "$LOG"
+# Services déjà activés avant (donc voulus) : on n'y touchera pas après l'installation
+BEFORE=$(/usr/local/lib/snj/snj-quiet-services --enabled)
 
 grep -v '^\s*#' "$LIST" | grep -v '^\s*$' | while read -r pkg; do
 	if apt-get install -y "$pkg" >/dev/null 2>&1; then
@@ -21,6 +23,9 @@ grep -v '^\s*#' "$LIST" | grep -v '^\s*$' | while read -r pkg; do
 done
 
 echo "Terminé : $(grep -c '^ok\|^kali' "$LOG") installés, $(grep -c '^ECHEC' "$LOG") en échec."
+
+# Samba, Tor… activés d'office par leur installation : coupés au démarrage (système léger)
+/usr/local/lib/snj/snj-quiet-services --except "$BEFORE" || true
 
 # Menu Tools : ajoute les outils qui viennent d'être installés
 /usr/local/lib/snj/snj-tools-menu >/dev/null || echo "Menu Tools : mise à jour impossible."

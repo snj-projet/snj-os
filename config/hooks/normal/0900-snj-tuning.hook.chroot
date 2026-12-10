@@ -28,6 +28,8 @@ systemctl disable NetworkManager-wait-online.service 2>/dev/null || true
 # Imprimantes réseau : CUPS les trouve déjà tout seul (IPP), cups-browsed tournerait pour rien
 systemctl disable cups-browsed.service 2>/dev/null || true
 systemctl enable power-profiles-daemon.service 2>/dev/null || true
+# Samba, Tor, OpenVPN, Podman, smartd, CUPS : rien au démarrage, tout reste installé
+/usr/local/lib/snj/snj-quiet-services
 
 chmod +x /usr/local/bin/snj-setup /usr/local/bin/snj-desktop-icons
 
