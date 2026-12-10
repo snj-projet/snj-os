@@ -21,3 +21,6 @@ grep -v '^\s*#' "$LIST" | grep -v '^\s*$' | while read -r pkg; do
 done
 
 echo "Terminé : $(grep -c '^ok\|^kali' "$LOG") installés, $(grep -c '^ECHEC' "$LOG") en échec."
+
+# Menu Tools : ajoute les outils qui viennent d'être installés
+/usr/local/lib/snj/snj-tools-menu >/dev/null || echo "Menu Tools : mise à jour impossible."
